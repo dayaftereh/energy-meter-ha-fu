@@ -145,3 +145,6 @@ Firmware EM-HA-FU-0.3.0: autonomous read-only polling after boot, per-value RAM 
 
 ## G2 block optimization (2026-12-04)
 Current tested/verified firmware EM-HA-FU-0.4.1 groups WS100 fields in two six-register FC03 blocks plus two energy reads: 4 rather than 9 requests per WS100, 12 rather than 22 per full four-device scan. DAC fields still candidates. Intermittent WS100 timeouts remain; no G2 reliability acceptance yet. See [block optimization test](docs/g2-block-optimization.md).
+
+## G2 timing diagnostics V0.5.0 (2026-12-04)
+Built/flashed and verified per-slave RTU latency + error-category counters (diag/diag trace on|off/diag reset). First ~22s: WS100 IDs1+2 30 OK and 13 zero-byte timeouts, DAC IDs3+4 43 OK and zero errors; no CRC or malformed responses. Cause unresolved; see [timing diagnostics](docs/g2-timing-diagnostics.md). Git clean checkpoint follows.

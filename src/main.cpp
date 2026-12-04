@@ -18,7 +18,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=15020;
 
-static const char* marker="EM-HA-FU-0.4.1";
+static const char* marker="EM-HA-FU-0.5.0";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -164,11 +164,38 @@ static void append_crc(uint8_t* p,size_t len_without_crc){
   p[len_without_crc]=uint8_t(c);
   p[len_without_crc+1]=uint8_t(c>>8);
 }
+// Diagnostic metrics for read-only Modbus transactions (USB dump on demand).
+struct RtuDiag {
+  uint32_t ok=0, timeout=0, crc_error=0, invalid_frame=0, exception=0;
+  uint32_t late_first_byte=0;
+  uint32_t latency_sum_us=0, latency_max_us=0, latency_min_us=0xFFFFFFFFu;
+  uint32_t rx_bytes=0, samples=0;
+};
+static RtuDiag rtu_diag[4];
+static uint32_t rx_first_us=0;
+static uint32_t rx_last_us=0;
+static bool rtu_trace=false;
+static void diag_print(){
+  Serial.print("DIAG trace=");Serial.println(rtu_trace?1:0);
+  for(unsigned i=0;i<4;i++){
+    const RtuDiag& d=rtu_diag[i];
+    Serial.print("DIAG id=");Serial.print(i+1);
+    Serial.print(" ok=");Serial.print(d.ok);
+    Serial.print(" timeout=");Serial.print(d.timeout);
+    Serial.print(" crc_error=");Serial.print(d.crc_error);
+    Serial.print(" invalid=");Serial.print(d.invalid_frame);
+    Serial.print(" exception=");Serial.print(d.exception);
+    Serial.print(" rx_bytes=");Serial.print(d.rx_bytes);
+    Serial.print(" latency_avg_us=");Serial.print(d.samples?d.latency_sum_us/d.samples:0);
+    Serial.print(" latency_min_us=");Serial.print(d.samples?d.latency_min_us:0);
+    Serial.print(" latency_max_us=");Serial.println(d.latency_max_us);
+  }
+}
 static void wait_receive(uint8_t* out,size_t cap,size_t& n,uint32_t timeout_ms){
-  n=0;uint32_t t=millis();uint32_t last=micros();
+  n=0;rx_first_us=0;rx_last_us=0;uint32_t t=millis();uint32_t last=micros();
   while(uint32_t(millis()-t)<timeout_ms){
     while(uart_is_readable(uart1)){
-      uint8_t v=uart_getc(uart1);rx_bytes++;
+      uint8_t v=uart_getc(uart1);rx_bytes++;if(!rx_first_us)rx_first_us=micros();rx_last_us=micros();
       if(n<cap)out[n++]=v;else { n=cap; }
       last=micros();
     }
@@ -183,12 +210,40 @@ static bool master_request(const uint8_t* request,size_t request_len,bool echo_m
   frame_len=0;delay(6);
   if(!quiet){Serial.print("RTU_TX ");hexbytes(request,request_len);Serial.println();}
   rs485_send(request,request_len);
+  const uint32_t tx_done_us=micros();
   uint8_t response[96];size_t response_len=0;
   wait_receive(response,sizeof(response),response_len,MASTER_TIMEOUT_MS);
   bool ok=crc_valid(response,response_len);
   bool exact=ok&&echo_mode&&response_len==request_len&&!memcmp(response,request,response_len);
   bool standard=ok&&!echo_mode&&response_len==size_t(5+2*reg_count)&&response[0]==request[0]&&response[1]==request[1]&&response[2]==2*reg_count;
   bool exception=ok&&!echo_mode&&response_len==5&&response[0]==request[0]&&response[1]==(request[1]|0x80);
+  if(request[0]>=1 && request[0]<=4){
+    RtuDiag& d=rtu_diag[request[0]-1];
+    d.rx_bytes+=response_len;
+    uint32_t latency=rx_first_us?uint32_t(rx_first_us-tx_done_us):0;
+    if(standard||exact){
+      d.ok++;d.samples++;
+      // Keep total bounded in prolonged operation (use mean of bounded subset).
+      if(d.samples>4000){d.samples=1;d.latency_sum_us=latency;}
+      else d.latency_sum_us+=latency;
+      if(latency<d.latency_min_us)d.latency_min_us=latency;
+      if(latency>d.latency_max_us)d.latency_max_us=latency;
+    }else if(exception)d.exception++;
+    else if(!response_len)d.timeout++;
+    else if(!ok)d.crc_error++;
+    else d.invalid_frame++;
+    if(rtu_trace){
+      Serial.print("RTU_DIAG id=");Serial.print(request[0]);
+      Serial.print(" fc=");Serial.print(request[1]);
+      Serial.print(" addr=");Serial.print((uint16_t(request[2])<<8)|request[3]);
+      Serial.print(" words=");Serial.print(reg_count);
+      Serial.print(" result=");Serial.print(standard||exact?"ok":exception?"exception":!response_len?"timeout":!ok?"crc":"invalid");
+      Serial.print(" bytes=");Serial.print(response_len);
+      Serial.print(" first_us=");Serial.print(latency);
+      Serial.print(" duration_us=");Serial.println(uint32_t(micros()-tx_done_us));
+    }
+  }
+
   if(!quiet){
   Serial.print("RTU_RESULT ");Serial.print(exact?"PASS_ECHO":standard?(request[1]==4?"PASS_FC04":"PASS_FC03"):exception?"EXCEPTION_VALID":response_len?"BAD_RESPONSE":"TIMEOUT");
   Serial.print(" CRC=");Serial.print(ok?"PASS":"FAIL");
@@ -442,6 +497,10 @@ static void probe_sample(){
   Serial.printf("PROBE_RX HIGH=%u LOW=%u EDGES=%u\n",hi,lo,edges);
 }
 static void command(char* cmd){
+  if(!strcmp(cmd,"diag")){diag_print();return;}
+  if(!strcmp(cmd,"diag trace on")){rtu_trace=true;Serial.println("DIAG_TRACE ON");return;}
+  if(!strcmp(cmd,"diag trace off")){rtu_trace=false;Serial.println("DIAG_TRACE OFF");return;}
+  if(!strcmp(cmd,"diag reset")){for(auto& d:rtu_diag)d=RtuDiag();Serial.println("DIAG_RESET");return;}
   if(!strcmp(cmd,"measurements")||!strcmp(cmd,"poll status")){print_measurements();return;}
   if(!strcmp(cmd,"poll off")){boot_poll_at=0;polling_enabled=false;set_role(Role::LISTEN);return;}
   if(!strcmp(cmd,"poll on")){boot_poll_at=0;set_role(Role::MASTER);polling_enabled=true;next_poll_at=millis();return;}
@@ -456,7 +515,7 @@ static void command(char* cmd){
   if(!strcmp(cmd,"status"))status();
   else if(!strcmp(cmd,"net"))network();
   else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
-  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
+  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements, diag, diag trace on|off, diag reset. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
   else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
   else {unsigned a,b,c;char tail;if(sscanf(cmd,"meter_ws %u %c",&a,&tail)==1){if(current_role!=Role::MASTER || a<1 || a>247){Serial.println("ERR meter args/role");return;} for(const auto& f:meters::ws100)rtu_read(a,f.address,f.words,3,&f);Serial.println("METER_DONE");}else if(sscanf(cmd,"rtu_input %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c,4);else if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
 }
@@ -492,7 +551,7 @@ void loop(){
   poll_tick();
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.4.1 PONG");c.stop();}}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.5.0 PONG");c.stop();}}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }
