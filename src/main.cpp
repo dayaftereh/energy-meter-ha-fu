@@ -18,10 +18,10 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=15020;
 
-static const char* marker="EM-HA-FU-0.2.0";
+static const char* marker="EM-HA-FU-0.3.0";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
-static constexpr uint32_t MASTER_TIMEOUT_MS=3500;
+static constexpr uint32_t MASTER_TIMEOUT_MS=800;
 enum class Role: uint8_t { LISTEN, MASTER, SLAVE };
 static Role current_role=Role::LISTEN; // Safe at boot; never drives bus without explicit operator selection.
 static const char* role_name(){return current_role==Role::MASTER?"MASTER":current_role==Role::SLAVE?"SLAVE":"LISTEN";}
@@ -177,11 +177,11 @@ static void wait_receive(uint8_t* out,size_t cap,size_t& n,uint32_t timeout_ms){
     delayMicroseconds(150);
   }
 }
-static bool master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count,const meters::Field* field=nullptr){
+static bool master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count,const meters::Field* field=nullptr,double* measured=nullptr,bool quiet=false){
   if(request_len>80 || request_len<4){Serial.println("RTU INVALID_ARGS");return false;}
   while(uart_is_readable(uart1))uart_getc(uart1);
   frame_len=0;delay(6);
-  Serial.print("RTU_TX ");hexbytes(request,request_len);Serial.println();
+  if(!quiet){Serial.print("RTU_TX ");hexbytes(request,request_len);Serial.println();}
   rs485_send(request,request_len);
   uint8_t response[96];size_t response_len=0;
   wait_receive(response,sizeof(response),response_len,MASTER_TIMEOUT_MS);
@@ -189,10 +189,17 @@ static bool master_request(const uint8_t* request,size_t request_len,bool echo_m
   bool exact=ok&&echo_mode&&response_len==request_len&&!memcmp(response,request,response_len);
   bool standard=ok&&!echo_mode&&response_len==size_t(5+2*reg_count)&&response[0]==request[0]&&response[1]==request[1]&&response[2]==2*reg_count;
   bool exception=ok&&!echo_mode&&response_len==5&&response[0]==request[0]&&response[1]==(request[1]|0x80);
+  if(!quiet){
   Serial.print("RTU_RESULT ");Serial.print(exact?"PASS_ECHO":standard?(request[1]==4?"PASS_FC04":"PASS_FC03"):exception?"EXCEPTION_VALID":response_len?"BAD_RESPONSE":"TIMEOUT");
   Serial.print(" CRC=");Serial.print(ok?"PASS":"FAIL");
   Serial.print(" DATA=");hexbytes(response,response_len);Serial.println();
-  if(standard && field){Serial.print("METER_VALUE ");Serial.print(request[0]);Serial.print(" ");Serial.print(field->name);Serial.print("=");Serial.println(meters::decode(*field,response+3),3);} return standard||exact;
+  }
+  if(standard && field){
+    double value=meters::decode(*field,response+3);
+    if(measured) *measured=value;
+    if(!quiet){Serial.print("METER_VALUE ");Serial.print(request[0]);Serial.print(" ");Serial.print(field->name);Serial.print("=");Serial.println(value,3);}
+  }
+  return standard||exact;
 }
 static void rtu_read(unsigned id,unsigned addr,unsigned count,unsigned fc=3,const meters::Field* field=nullptr) {
   if(current_role!=Role::MASTER){Serial.println("ERR ROLE_NOT_MASTER");return;}
@@ -201,6 +208,107 @@ static void rtu_read(unsigned id,unsigned addr,unsigned count,unsigned fc=3,cons
   append_crc(q,6);
   master_request(q,sizeof(q),false,count,field);
 }
+
+// G2 cooperative read-only scheduler: bounded one RTU transaction per loop.
+// No flash writes, no web-client-induced RTU queries, no invalid zero substitution.
+struct Reading {
+  double value=0;
+  uint32_t last_ok_ms=0;
+  uint32_t next_due_ms=0;
+  uint32_t ok_count=0;
+  uint32_t error_count=0;
+  bool valid=false;
+};
+struct DeviceCache {
+  uint8_t id;
+  bool ws100;
+  const char* name;
+  Reading readings[9];
+  uint32_t failures=0;
+  uint32_t successes=0;
+};
+static DeviceCache devices[4]={{1,true,"WS100-1"},{2,true,"WS100-2"},{3,false,"DAC-3"},{4,false,"DAC-4"}};
+static constexpr meters::Field dac_candidates[2]={
+  {"voltage_candidate_v",0x0000,2,1.0,meters::Kind::FLOAT32},
+  {"frequency_candidate_hz",0x0030,2,1.0,meters::Kind::FLOAT32}
+};
+static bool polling_enabled=false;
+static uint32_t next_poll_at=0;
+static uint32_t boot_poll_at=0;
+static unsigned scheduler_cursor=0;
+static uint32_t poll_ok=0,poll_fail=0;
+static uint32_t field_interval_ms(unsigned index,bool ws){
+  if(ws && (index==7 || index==8))return 5000;
+  if(ws && index==5)return 2000;
+  if(!ws && index==1)return 2000;
+  return 1000;
+}
+static void print_measurements(){
+  Serial.print("POLL enabled=");Serial.print(polling_enabled?1:0);
+  Serial.print(" ok=");Serial.print(poll_ok);
+  Serial.print(" failed=");Serial.println(poll_fail);
+  for(unsigned d=0;d<4;d++){
+    const DeviceCache& dev=devices[d];
+    unsigned count=dev.ws100?9:2;
+    Serial.print("DEVICE id=");Serial.print(dev.id);
+    Serial.print(" type=");Serial.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
+    Serial.print(" success=");Serial.print(dev.successes);
+    Serial.print(" errors=");Serial.println(dev.failures);
+    for(unsigned i=0;i<count;i++){
+      const meters::Field& f=dev.ws100?meters::ws100[i]:dac_candidates[i];
+      const Reading& v=dev.readings[i];
+      Serial.print("VALUE id=");Serial.print(dev.id);
+      Serial.print(" field=");Serial.print(f.name);
+      Serial.print(" state=");
+      if(!v.valid)Serial.print("unknown");
+      else if(uint32_t(millis()-v.last_ok_ms)>2*field_interval_ms(i,dev.ws100))Serial.print("stale");
+      else Serial.print("ok");
+      Serial.print(" value=");
+      if(v.valid)Serial.print(v.value,3);else Serial.print("null");
+      Serial.print(" age_ms=");
+      if(v.valid)Serial.print(uint32_t(millis()-v.last_ok_ms));else Serial.print(-1);
+      Serial.print(" success=");Serial.print(v.ok_count);
+      Serial.print(" errors=");Serial.println(v.error_count);
+    }
+  }
+}
+static void poll_tick(){
+  if(!polling_enabled || current_role!=Role::MASTER || int32_t(millis()-next_poll_at)<0)return;
+  // Search for a due field without blocking Core0 on an entire meter batch.
+  const unsigned slots=2*9+2*2;
+  for(unsigned step=0;step<slots;step++){
+    unsigned idx=(scheduler_cursor+step)%slots;
+    unsigned d=idx<18?idx/9:2+(idx-18)/2;
+    unsigned fidx=idx<18?idx%9:(idx-18)%2;
+    DeviceCache& dev=devices[d];
+    Reading& reading=dev.readings[fidx];
+    if(int32_t(millis()-reading.next_due_ms)<0)continue;
+    scheduler_cursor=(idx+1)%slots;
+    const meters::Field& field=dev.ws100?meters::ws100[fidx]:dac_candidates[fidx];
+    uint8_t q[8]={dev.id,uint8_t(dev.ws100?3:4),uint8_t(field.address>>8),uint8_t(field.address),
+                   0,field.words,0,0};
+    append_crc(q,6);
+    double value=0;
+    bool ok=master_request(q,sizeof(q),false,field.words,&field,&value,true);
+    uint32_t now=millis();
+    if(ok && isfinite(value)){
+      reading.value=value;
+      reading.last_ok_ms=now;
+      reading.valid=true;
+      reading.ok_count++;
+      dev.successes++;poll_ok++;
+      reading.next_due_ms=now+field_interval_ms(fidx,dev.ws100);
+    }else{
+      reading.error_count++;
+      dev.failures++;poll_fail++;
+      reading.next_due_ms=now+5000;
+    }
+    next_poll_at=now+5;
+    return;
+  }
+  next_poll_at=millis()+10;
+}
+
 static uint8_t hexval(char c){
   if(c>='0'&&c<='9')return uint8_t(c-'0');
   if(c>='a'&&c<='f')return uint8_t(c-'a'+10);
@@ -282,7 +390,7 @@ static void set_role(Role r){
   uart_tx_wait_blocking(uart1);
   while(uart_is_readable(uart1))uart_getc(uart1);
   frame_len=0;slave_reply_len=0;slave_pending=false;
-  current_role=r;led_last_toggle=millis();led_on=false;digitalWrite(LED_N,HIGH);
+  current_role=r;if(r!=Role::MASTER)polling_enabled=false;led_last_toggle=millis();led_on=false;digitalWrite(LED_N,HIGH);
   Serial.print("ROLE_SET ");Serial.println(role_name());
 }
 static void probe_drive(bool level){
@@ -313,10 +421,13 @@ static void probe_sample(){
   Serial.printf("PROBE_RX HIGH=%u LOW=%u EDGES=%u\n",hi,lo,edges);
 }
 static void command(char* cmd){
+  if(!strcmp(cmd,"measurements")||!strcmp(cmd,"poll status")){print_measurements();return;}
+  if(!strcmp(cmd,"poll off")){boot_poll_at=0;polling_enabled=false;set_role(Role::LISTEN);return;}
+  if(!strcmp(cmd,"poll on")){boot_poll_at=0;set_role(Role::MASTER);polling_enabled=true;next_poll_at=millis();return;}
   if(!strcmp(cmd,"role")){Serial.print("ROLE ");Serial.println(role_name());return;}
-  if(!strcmp(cmd,"role master")){set_role(Role::MASTER);return;}
-  if(!strcmp(cmd,"role slave")){set_role(Role::SLAVE);return;}
-  if(!strcmp(cmd,"role listen")){set_role(Role::LISTEN);return;}
+  if(!strcmp(cmd,"role master")){boot_poll_at=0;polling_enabled=false;set_role(Role::MASTER);return;}
+  if(!strcmp(cmd,"role slave")){boot_poll_at=0;polling_enabled=false;set_role(Role::SLAVE);return;}
+  if(!strcmp(cmd,"role listen")){boot_poll_at=0;polling_enabled=false;set_role(Role::LISTEN);return;}
   if(!strcmp(cmd,"probe0")){probe_drive(false);return;}
   if(!strcmp(cmd,"probe1")){probe_drive(true);return;}
   if(!strcmp(cmd,"sample")){probe_sample();return;}
@@ -324,7 +435,7 @@ static void command(char* cmd){
   if(!strcmp(cmd,"status"))status();
   else if(!strcmp(cmd,"net"))network();
   else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
-  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Default role LISTEN, selection volatile. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
+  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
   else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
   else {unsigned a,b,c;char tail;if(sscanf(cmd,"meter_ws %u %c",&a,&tail)==1){if(current_role!=Role::MASTER || a<1 || a>247){Serial.println("ERR meter args/role");return;} for(const auto& f:meters::ws100)rtu_read(a,f.address,f.words,3,&f);Serial.println("METER_DONE");}else if(sscanf(cmd,"rtu_input %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c,4);else if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
 }
@@ -345,6 +456,7 @@ void setup(){
   const uint8_t check[]={1,3,0,0,0,10};crc_ok=crc16(check,6)==0xcdc5;
   // Blink regardless of diagnosis result, so optical LED can be checked separately.
   led_on=false;digitalWrite(LED_N,HIGH);led_last_toggle=millis();
+  boot_poll_at=millis()+2000;
   Serial.println(marker);status();
 }
 void loop(){
@@ -355,9 +467,11 @@ void loop(){
     else if(line_len<sizeof(line)-1)line[line_len++]=c;
     else line_len=0;
   }
+  if(!polling_enabled && boot_poll_at && int32_t(millis()-boot_poll_at)>=0){boot_poll_at=0;set_role(Role::MASTER);polling_enabled=true;next_poll_at=millis();}
+  poll_tick();
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.2.0 PONG");c.stop();}}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.3.0 PONG");c.stop();}}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }

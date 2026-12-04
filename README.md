@@ -139,3 +139,6 @@ Vorgeschlagene Struktur: src/main.cpp (Komposition), src/modbus/, src/meters/, s
 
 ## G1 progress (2026-12-04)
 Live firmware EM-HA-FU-0.2.0: WS100 typed read-only driver and FC04 raw support; verified flash and live tests. See [G1 validation](docs/g1-register-validation.md). G1 remains partial pending DAC1100 exact map and load/direction verification. No cyclic polling yet.
+
+## G2 prototype status (2026-12-04)
+Firmware EM-HA-FU-0.3.0: autonomous read-only polling after boot, per-value RAM cache, diagnostics, 250/800ms live trials. Cooperative single-core prototype only; measured WS100 timeouts and stale data prevent G2 acceptance. See [G2 validation](docs/g2-polling-validation.md). Core1/Web/API/configuration not implemented yet.
