@@ -20,7 +20,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.6.4";
+static const char* marker="EM-HA-FU-0.6.5";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -558,11 +558,30 @@ static void http_service(){
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.4\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.5\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
-  else if(strncmp(route,"/ ",2)==0 || strncmp(route,"/index.html ",12)==0){http_headers(c,"text/html; charset=utf-8");c.print(webpage);}
+  else if(strncmp(route,"/ ",2)==0 || strncmp(route,"/index.html ",12)==0){
+    // W5500 default TCP TX buffer is 2048 bytes. A single print(webpage)
+    // truncates the HTML/JS: stream in bounded chunks and drain before FIN.
+    const size_t total=strlen(webpage);
+    c.println("HTTP/1.1 200 OK");
+    c.println("Content-Type: text/html; charset=utf-8");
+    c.print("Content-Length: ");c.println(total);
+    c.println("Connection: close");
+    c.println("Cache-Control: no-store");
+    c.println("X-Content-Type-Options: nosniff");
+    c.println();
+    for(size_t offset=0;offset<total;offset+=512){
+      size_t n=total-offset;
+      if(n>512)n=512;
+      size_t written=c.write((const uint8_t*)webpage+offset,n);
+      if(written!=n){Serial.println("HTTP_ERR SHORT_WRITE");break;}
+      c.flush(); // ensure W5500 TX FIFO fully drained
+    }
+    c.flush();
+  }
   else{http_headers(c,"text/plain",404);c.println("Not found");}
   c.stop();
 }

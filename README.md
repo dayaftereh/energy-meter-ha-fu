@@ -157,3 +157,6 @@ User-set 10s update per register group and 150ms gap between completed requests.
 
 ## G3 Browser-QA / Link Diagnose V0.6.4 (2026-12-04)
 Firmware V0.6.4 has PHY link debounce, error counters, DHCP retries, volatile PHY mode diagnostic commands, and a read-only configuration panel. W5500 link flaps in 100M auto; 10M half diagnostic kept link up for a short test but DHCP still had NO_LEASE; restored AUTO. Live webpage frontend QA completed in Chrome using loopback USB-backed preview at http://127.0.0.1:8765 (NOT the W5500 HTTP server). Browser showed four meters / 22 fields and config revision 3. Autonomous 10-s Modbus polling stays ON. See [G3 diagnostics](docs/g3-ethernet-browser-diagnostics.md).
+
+## Native W5500 HTTP / DHCP recovery (2026-12-04)
+After changing network cable and jack, W5500 DHCP PASS at 192.168.5.200, 100 Mbit/s full duplex. The first Chrome browser test found HTML truncated at 2048B TX FIFO size; firmware EM-HA-FU-0.6.5 now sends 512B chunks with flush and Content-Length. Native Chrome UI rendered four devices and config panel; all four GET API routes returned valid HTTP 200 JSON. Board remains actively polling. See [native G3 recovery QA](docs/g3-native-http-dhcp-recovery.md).
