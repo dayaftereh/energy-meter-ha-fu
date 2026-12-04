@@ -136,3 +136,6 @@ Vorgeschlagene Struktur: src/main.cpp (Komposition), src/modbus/, src/meters/, s
 - DHCP-/Link-Problem noch zu untersuchen; keine IP-Adresse bestaetigt.
 - Keine neue Firmware im Architektur-Schritt geflasht; aktueller Live-Stand bleibt V0.1.0 im LISTEN-Modus.
 - Netzspannungsarbeiten nur spannungsfrei bzw. durch Elektrofachkraefte unter geeigneten Schutzmassnahmen.
+
+## G1 progress (2026-12-04)
+Live firmware EM-HA-FU-0.2.0: WS100 typed read-only driver and FC04 raw support; verified flash and live tests. See [G1 validation](docs/g1-register-validation.md). G1 remains partial pending DAC1100 exact map and load/direction verification. No cyclic polling yet.

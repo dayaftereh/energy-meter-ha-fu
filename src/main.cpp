@@ -1,3 +1,4 @@
+#include "meter_profiles.h"
 #include <Arduino.h>
 #include <SPI.h>
 #include <Ethernet.h>
@@ -17,7 +18,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=15020;
 
-static const char* marker="EM-HA-FU-0.1.0";
+static const char* marker="EM-HA-FU-0.2.0";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=3500;
@@ -176,8 +177,8 @@ static void wait_receive(uint8_t* out,size_t cap,size_t& n,uint32_t timeout_ms){
     delayMicroseconds(150);
   }
 }
-static void master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count){
-  if(request_len>80 || request_len<4){Serial.println("RTU INVALID_ARGS");return;}
+static bool master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count,const meters::Field* field=nullptr){
+  if(request_len>80 || request_len<4){Serial.println("RTU INVALID_ARGS");return false;}
   while(uart_is_readable(uart1))uart_getc(uart1);
   frame_len=0;delay(6);
   Serial.print("RTU_TX ");hexbytes(request,request_len);Serial.println();
@@ -186,18 +187,19 @@ static void master_request(const uint8_t* request,size_t request_len,bool echo_m
   wait_receive(response,sizeof(response),response_len,MASTER_TIMEOUT_MS);
   bool ok=crc_valid(response,response_len);
   bool exact=ok&&echo_mode&&response_len==request_len&&!memcmp(response,request,response_len);
-  bool standard=ok&&!echo_mode&&response_len==size_t(5+2*reg_count)&&response[0]==request[0]&&response[1]==3&&response[2]==2*reg_count;
-  bool exception=ok&&!echo_mode&&response_len==5&&response[0]==request[0]&&response[1]==0x83;
-  Serial.print("RTU_RESULT ");Serial.print(exact?"PASS_ECHO":standard?"PASS_FC03":exception?"EXCEPTION_VALID":response_len?"BAD_RESPONSE":"TIMEOUT");
+  bool standard=ok&&!echo_mode&&response_len==size_t(5+2*reg_count)&&response[0]==request[0]&&response[1]==request[1]&&response[2]==2*reg_count;
+  bool exception=ok&&!echo_mode&&response_len==5&&response[0]==request[0]&&response[1]==(request[1]|0x80);
+  Serial.print("RTU_RESULT ");Serial.print(exact?"PASS_ECHO":standard?(request[1]==4?"PASS_FC04":"PASS_FC03"):exception?"EXCEPTION_VALID":response_len?"BAD_RESPONSE":"TIMEOUT");
   Serial.print(" CRC=");Serial.print(ok?"PASS":"FAIL");
   Serial.print(" DATA=");hexbytes(response,response_len);Serial.println();
+  if(standard && field){Serial.print("METER_VALUE ");Serial.print(request[0]);Serial.print(" ");Serial.print(field->name);Serial.print("=");Serial.println(meters::decode(*field,response+3),3);} return standard||exact;
 }
-static void rtu_read(unsigned id,unsigned addr,unsigned count) {
+static void rtu_read(unsigned id,unsigned addr,unsigned count,unsigned fc=3,const meters::Field* field=nullptr) {
   if(current_role!=Role::MASTER){Serial.println("ERR ROLE_NOT_MASTER");return;}
-  if(id<1||id>247||addr>65535||count<1||count>16||addr+count>65536){Serial.println("RTU INVALID_ARGS");return;}
-  uint8_t q[8]={uint8_t(id),3,uint8_t(addr>>8),uint8_t(addr),uint8_t(count>>8),uint8_t(count),0,0};
+  if((fc!=3&&fc!=4)||id<1||id>247||addr>65535||count<1||count>16||addr+count>65536){Serial.println("RTU INVALID_ARGS");return;}
+  uint8_t q[8]={uint8_t(id),uint8_t(fc),uint8_t(addr>>8),uint8_t(addr),uint8_t(count>>8),uint8_t(count),0,0};
   append_crc(q,6);
-  master_request(q,sizeof(q),false,count);
+  master_request(q,sizeof(q),false,count,field);
 }
 static uint8_t hexval(char c){
   if(c>='0'&&c<='9')return uint8_t(c-'0');
@@ -324,7 +326,7 @@ static void command(char* cmd){
   else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
   else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Default role LISTEN, selection volatile. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
   else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
-  else {unsigned a,b,c;char tail;if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
+  else {unsigned a,b,c;char tail;if(sscanf(cmd,"meter_ws %u %c",&a,&tail)==1){if(current_role!=Role::MASTER || a<1 || a>247){Serial.println("ERR meter args/role");return;} for(const auto& f:meters::ws100)rtu_read(a,f.address,f.words,3,&f);Serial.println("METER_DONE");}else if(sscanf(cmd,"rtu_input %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c,4);else if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
 }
 void setup(){
   pinMode(DIR_PIN,OUTPUT);digitalWrite(DIR_PIN,LOW);
@@ -355,7 +357,7 @@ void loop(){
   }
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.1.0 PONG");c.stop();}}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.2.0 PONG");c.stop();}}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }
