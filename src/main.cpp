@@ -3,6 +3,8 @@
 #include <SPI.h>
 #include <Ethernet.h>
 #include <EEPROM.h>
+#include <hardware/flash.h>
+#include <hardware/sync.h>
 #include <stddef.h>
 #include <hardware/flash.h>
 #include <hardware/sync.h>
@@ -21,7 +23,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.9.2";
+static const char* marker="EM-HA-FU-1.0.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -352,32 +354,137 @@ static bool legacy_valid(const SavedLegacyConfig& c){
          cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedLegacyConfig,crc32))==c.crc32 &&
          saved_entries_valid(c.entries,4);
 }
+// Two dedicated, independently erasable 4-KiB sectors adjacent to EEPROM.
+// Bank 0 is the sector preceding the legacy EEPROM sector, bank 1 occupies
+// the existing legacy EEPROM sector. The legacy sector stays untouched until
+// the new bank has been fully written, verified and committed.
+//
+// The final 256B page of each sector is a commit marker written LAST.
+// A torn write or power loss before this marker remains invisible on boot.
+// RP2040 can execute no flash/XIP code while flash erase/program is active;
+// use the same safe IRQ/core sequencing as Arduino-Pico EEPROMClass.
+extern "C" uint8_t _EEPROM_start;
+static constexpr uint32_t CONFIG_SECTOR_SIZE=4096;
+static constexpr uint32_t CONFIG_PAGE_SIZE=256;
+static constexpr uint32_t CONFIG_COMMIT_OFFSET=CONFIG_SECTOR_SIZE-CONFIG_PAGE_SIZE;
+static constexpr uint32_t CONFIG_MARKER=0x9E72AB36u;
+struct BankMarker {
+  uint32_t magic;
+  uint32_t revision;
+  uint32_t config_crc;
+  uint32_t check;
+};
+static_assert(sizeof(SavedConfig)<CONFIG_COMMIT_OFFSET,"Config must fit bank data area");
+static_assert(sizeof(BankMarker)<=CONFIG_PAGE_SIZE,"Commit marker must fit final page");
+static int config_active_bank=-1; // -1 = schema1/2 legacy or defaults
+static uint32_t config_sector_offset(unsigned bank){
+  uintptr_t legacy=reinterpret_cast<uintptr_t>(&_EEPROM_start)-XIP_BASE;
+  return static_cast<uint32_t>(legacy-(bank==0?CONFIG_SECTOR_SIZE:0));
+}
+static const uint8_t* config_sector(unsigned bank){
+  return reinterpret_cast<const uint8_t*>(XIP_BASE+0x00FFE000u+(bank*CONFIG_SECTOR_SIZE));
+}
+static bool config_bank_valid(unsigned bank,SavedConfig* out=nullptr){
+  const uint8_t* sector=config_sector(bank);
+  SavedConfig c={};
+  memcpy(&c,sector,sizeof(c));
+  BankMarker mark={};
+  memcpy(&mark,sector+CONFIG_COMMIT_OFFSET,sizeof(mark));
+  if(!config_valid(c)||mark.magic!=CONFIG_MARKER||mark.revision!=c.revision ||
+     mark.config_crc!=c.crc32||
+     mark.check!=(CONFIG_MARKER^mark.revision^mark.config_crc^0xA56C12D4u))return false;
+  if(out)*out=c;
+  return true;
+}
+static void config_apply(const SavedConfig& c){
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    devices[i].id=c.entries[i].slave;
+    devices[i].ws100=c.entries[i].type==0;
+    memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
+    for(auto& reading:devices[i].readings)reading=Reading();
+    devices[i].successes=devices[i].failures=0;
+  }
+  config_revision=c.revision;config_dirty=false;
+}
+static void config_storage_status(){
+  SavedConfig a={},b={};
+  bool valid_a=config_bank_valid(0,&a),valid_b=config_bank_valid(1,&b);
+  Serial.print("CFG_AB active=");Serial.print(config_active_bank);
+  Serial.print(" bank0=");Serial.print(valid_a?"VALID":"INVALID");
+  Serial.print(" rev0=");Serial.print(valid_a?a.revision:0);
+  Serial.print(" bank1=");Serial.print(valid_b?"VALID":"INVALID");
+  Serial.print(" rev1=");Serial.print(valid_b?b.revision:0);
+  Serial.print(" running_revision=");Serial.println(config_revision);
+}
 static void config_load(){
-  EEPROM.begin(4096);
-  SavedConfig c={};EEPROM.get(0,c);
-  if(config_valid(c)){
-    for(unsigned i=0;i<CONFIG_SLOTS;i++){
-      devices[i].id=c.entries[i].slave;
-      devices[i].ws100=c.entries[i].type==0;
-      memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
-      for(auto& reading:devices[i].readings)reading=Reading();
-    }
-    config_revision=c.revision;config_dirty=false;
-    Serial.print("CFG V2 LOADED rev=");Serial.println(config_revision);
+  // Check size/alignment before touching any flash: only the two final sectors
+  // are used. Linker places _EEPROM_start at 0x10fff000 for the 16-MiB target.
+  uintptr_t offset=reinterpret_cast<uintptr_t>(&_EEPROM_start)-XIP_BASE;
+  if(offset!=0x00FFF000u){Serial.println("CFG_FLASH_LAYOUT_UNEXPECTED");return;}
+  SavedConfig a={},b={};
+  bool va=config_bank_valid(0,&a),vb=config_bank_valid(1,&b);
+  if(va||vb){
+    config_active_bank=!va?1:!vb?0:int32_t(b.revision-a.revision)>0?1:0;
+    config_apply(config_active_bank==0?a:b);
+    Serial.print("CFG A/B LOADED bank=");Serial.print(config_active_bank);
+    Serial.print(" rev=");Serial.println(config_revision);
     return;
   }
-  SavedLegacyConfig old={};EEPROM.get(0,old);
+  // Existing on-device four/32-slot EEPROM-format sector remains readable
+  // without EEPROM.begin() because the sector is memory mapped in XIP.
+  SavedConfig c={};memcpy(&c,config_sector(1),sizeof(c));
+  if(config_valid(c)){
+    config_apply(c);config_active_bank=-1;
+    Serial.print("CFG V2 LEGACY rev=");Serial.println(config_revision);
+    return;
+  }
+  SavedLegacyConfig old={};memcpy(&old,config_sector(1),sizeof(old));
   if(legacy_valid(old)){
     for(unsigned i=0;i<4;i++){
       devices[i].id=old.entries[i].slave;
       devices[i].ws100=old.entries[i].type==0;
       memcpy(devices[i].name,old.entries[i].name,sizeof(devices[i].name));
     }
-    config_revision=old.revision;config_dirty=true; // migrate only on explicit save
-    Serial.print("CFG V1 MIGRATED RAM rev=");Serial.println(config_revision);
+    config_revision=old.revision;config_dirty=true;config_active_bank=-1;
+    Serial.print("CFG V1 LEGACY rev=");Serial.println(config_revision);
     return;
   }
   Serial.println("CFG DEFAULTS - no valid stored config");
+}
+
+
+static bool config_write_bank(unsigned bank,const SavedConfig& c){
+  const uint32_t offset=config_sector_offset(bank);
+  if(offset!=0x00FFE000u&&offset!=0x00FFF000u)return false;
+  // Never erase the currently selected validated bank.
+  if(static_cast<int>(bank)==config_active_bank)return false;
+  alignas(4) uint8_t page[CONFIG_PAGE_SIZE];
+  noInterrupts();
+  rp2040.idleOtherCore();
+  flash_range_erase(offset,CONFIG_SECTOR_SIZE);
+  // Program payload first. The last marker page is left erased.
+  const uint8_t* body=reinterpret_cast<const uint8_t*>(&c);
+  for(unsigned pos=0;pos<sizeof(c);pos+=CONFIG_PAGE_SIZE){
+    memset(page,0xff,sizeof(page));
+    size_t take=sizeof(c)-pos;
+    if(take>sizeof(page))take=sizeof(page);
+    memcpy(page,body+pos,take);
+    flash_range_program(offset+pos,page,sizeof(page));
+  }
+  rp2040.resumeOtherCore();
+  interrupts();
+  // Read back and validate payload BEFORE making bank committed.
+  SavedConfig readback={};
+  memcpy(&readback,config_sector(bank),sizeof(readback));
+  if(!config_valid(readback)||memcmp(&readback,&c,sizeof(c))!=0)return false;
+  BankMarker marker={CONFIG_MARKER,c.revision,c.crc32,
+                     CONFIG_MARKER^c.revision^c.crc32^0xA56C12D4u};
+  memset(page,0xff,sizeof(page));
+  memcpy(page,&marker,sizeof(marker));
+  noInterrupts();rp2040.idleOtherCore();
+  flash_range_program(offset+CONFIG_COMMIT_OFFSET,page,sizeof(page));
+  rp2040.resumeOtherCore();interrupts();
+  return config_bank_valid(bank);
 }
 static unsigned active_device_count(){
   unsigned n=0;for(unsigned i=0;i<CONFIG_SLOTS;i++)if(devices[i].id)n++;
@@ -406,12 +513,14 @@ static bool config_save(){
     memcpy(c.entries[i].name,devices[i].name,sizeof(c.entries[i].name));
   }
   c.crc32=cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32));
-  EEPROM.put(0,c);
-  if(!EEPROM.commit()){Serial.println("ERR CFG_FLASH_SAVE");return false;}
-  SavedConfig verify={};EEPROM.get(0,verify);
-  if(!config_valid(verify)||verify.revision!=c.revision){Serial.println("ERR CFG_VERIFY");return false;}
-  config_revision=c.revision;config_dirty=false;
-  Serial.print("CFG SAVED rev=");Serial.println(config_revision);
+  const unsigned target=config_active_bank==0?1:0;
+  if(!config_write_bank(target,c)){
+    Serial.println("ERR CFG_FLASH_SAVE_OR_VERIFY");
+    return false;
+  }
+  config_active_bank=target;config_revision=c.revision;config_dirty=false;
+  Serial.print("CFG SAVED_AB bank=");Serial.print(target);
+  Serial.print(" rev=");Serial.println(config_revision);
   return true;
 }
 static void config_set(char* input){
@@ -676,7 +785,7 @@ input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;wid
 </div>
 <p class="warn">Nur für ein vertrauenswürdiges lokales Netzwerk: Konfigurationsänderungen sind bewusst ohne Anmeldung möglich. Keine Portfreigabe zum Internet verwenden.</p>
 <p id="message" aria-live="polite"></p>
-<small>Bis zu 32 Zähler. Bei vielen Teilnehmern werden die effektiven Aktualisierungsintervalle durch die begrenzte Modbus-Geschwindigkeit länger. Das Speichern ist noch nicht gegen plötzlichen Stromausfall abgesichert.</small>
+<small>Bis zu 32 Zähler. Bei vielen Teilnehmern werden die effektiven Aktualisierungsintervalle durch die begrenzte Modbus-Geschwindigkeit länger. Konfiguration in zwei getrennten Flash-Banken mit CRC und Commitmarker gespeichert; ein realer Power-Cut-Test steht noch aus.</small>
 </section></main>
 <footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
@@ -855,7 +964,7 @@ static void http_service(){
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.9.2\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.0.1\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -1086,6 +1195,7 @@ static void command(char* cmd){
     Serial.print(" dhcp_attempts=");Serial.println(dhcp_attempts);
     return;
   }
+  if(!strcmp(cmd,"cfg ab status")){config_storage_status();return;}
   if(!strcmp(cmd,"cfg list")){config_list();return;}
   if(!strncmp(cmd,"cfg set ",8)){config_set(cmd);return;}
   if(!strcmp(cmd,"cfg save")){config_save();return;}
