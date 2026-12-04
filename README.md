@@ -151,3 +151,6 @@ Built/flashed and verified per-slave RTU latency + error-category counters (diag
 
 ## G2 conservative polling V0.5.1 (2026-12-04)
 User-set 10s update per register group and 150ms gap between completed requests. Flash verified; first ~36s hardware test had 48 OK/0 errors for four meters. Promising but not long-term acceptance. See [10s test](docs/g2-slow-polling-10s.md).
+
+## G2 long stability + G3/G5 prototype (2026-12-04)
+154s real 10s-polling test: 229 successful RTU transactions, 0 timeouts, 0 CRC/malformed. See [stability report](docs/g2-stability-154s.md). Firmware EM-HA-FU-0.6.1 includes a read-only HTTP UI/API on port 80, 60s DHCP retry, and USB-only CRC32+EEPROM-persisted configuration (4 slots). Flash/reboot/load verified, duplicate IDs rejected. DHCP has NO_LEASE with intermittent W5500 link; HTTP cannot yet be tested via IP. WebSocket, 32 slots, secure network writes, A/B persistence, dual-core remain open. See [gateway prototype](docs/g3-web-config-prototype.md).

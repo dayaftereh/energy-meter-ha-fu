@@ -2,6 +2,8 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <Ethernet.h>
+#include <EEPROM.h>
+#include <stddef.h>
 #include <hardware/flash.h>
 #include <hardware/sync.h>
 #include <hardware/uart.h>
@@ -16,9 +18,9 @@
 static constexpr uint8_t MISO_PIN=4, CS_PIN=5, SCLK_PIN=6, MOSI_PIN=7;
 static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST_N=21, VBUS_PIN=24;
 static constexpr uint32_t RTU_BAUD=9600;
-static constexpr uint16_t TCP_PORT=15020;
+static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.5.1";
+static const char* marker="EM-HA-FU-0.6.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -28,7 +30,7 @@ static const char* role_name(){return current_role==Role::MASTER?"MASTER":curren
 static uint8_t mac[6], jedec[4]; static pico_unique_board_id_t uid;
 static bool ram_ok=false, spi_ok=false, uart_ok=false, crc_ok=false, net_ok=false, net_attempted=false;
 static uint8_t versionr=0, phy=0;
-static uint32_t valid_rtu=0, invalid_rtu=0, rx_bytes=0, last_status=0, last_link=0;
+static uint32_t valid_rtu=0, invalid_rtu=0, rx_bytes=0, last_status=0, last_link=0, last_net_attempt=0;
 static uint8_t slave_reply[96];
 static size_t slave_reply_len=0;
 static uint32_t slave_due_ms=0;
@@ -141,9 +143,9 @@ static void status() {
 static void network() {
   if(!spi_ok){Serial.println("NET SKIP SPI_FAIL");return;}
   phy=wreg(0x002e);if(!(phy&1)){Serial.println("NET SKIP LINK_DOWN");return;}
-  Serial.println("NET DHCP START");net_attempted=true;
+  Serial.println("NET DHCP START");net_attempted=true;last_net_attempt=millis();
   Ethernet.init(CS_PIN);
-  net_ok=Ethernet.begin(mac,6000,1500)==1;
+  net_ok=Ethernet.begin(mac,2200,800)==1;
   if(net_ok){server.begin();Serial.print("NET DHCP PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
   else Serial.println("NET DHCP NO_LEASE");
 }
@@ -278,17 +280,120 @@ struct Reading {
 struct DeviceCache {
   uint8_t id;
   bool ws100;
-  const char* name;
+  char name[40];
   Reading readings[9];
   uint32_t failures=0;
   uint32_t successes=0;
 };
 static DeviceCache devices[4]={{1,true,"WS100-1"},{2,true,"WS100-2"},{3,false,"DAC-3"},{4,false,"DAC-4"}};
+static bool polling_enabled=false;
+
+// G5 interim serial-only configuration: four physical meter slots, EEPROM-backed
+// and validated at boot. Not yet a crash-safe A/B flash format. Network API is
+// deliberately READ-ONLY until authentication and atomic storage are implemented.
+static constexpr uint32_t CONFIG_MAGIC=0x46554148u; // "HAUF"
+static constexpr uint16_t CONFIG_SCHEMA=1;
+static constexpr unsigned CONFIG_SLOTS=4;
+struct SavedDevice { uint8_t slave;uint8_t type;char name[40]; };
+struct SavedConfig {
+  uint32_t magic;
+  uint16_t schema;
+  uint16_t count;
+  uint32_t revision;
+  SavedDevice entries[CONFIG_SLOTS];
+  uint32_t crc32;
+};
+static uint32_t config_revision=0;
+static bool config_dirty=false;
+static uint32_t cfg_crc(const uint8_t* data,size_t n){
+  uint32_t crc=0xFFFFFFFFu;
+  for(size_t i=0;i<n;i++){crc^=data[i];for(int j=0;j<8;j++)crc=(crc>>1)^(crc&1?0xEDB88320u:0);}
+  return ~crc;
+}
+static bool config_valid(const SavedConfig& c){
+  if(c.magic!=CONFIG_MAGIC||c.schema!=CONFIG_SCHEMA||c.count!=CONFIG_SLOTS)return false;
+  if(cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32))!=c.crc32)return false;
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    if(c.entries[i].slave<1||c.entries[i].slave>247||c.entries[i].type>1)return false;
+    if(!memchr(c.entries[i].name,0,sizeof(c.entries[i].name)))return false;
+    for(unsigned j=0;j<i;j++)if(c.entries[i].slave==c.entries[j].slave)return false;
+  }
+  return true;
+}
+static void config_load(){
+  EEPROM.begin(4096);
+  SavedConfig c={};
+  EEPROM.get(0,c);
+  if(!config_valid(c)){Serial.println("CFG DEFAULTS");return;}
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    devices[i].id=c.entries[i].slave;
+    devices[i].ws100=c.entries[i].type==0;
+    memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
+    for(auto& reading:devices[i].readings)reading=Reading();
+    devices[i].successes=devices[i].failures=0;
+  }
+  config_revision=c.revision;
+  Serial.print("CFG LOADED rev=");Serial.println(config_revision);
+}
+static void config_list(){
+  Serial.print("CFG revision=");Serial.print(config_revision);
+  Serial.print(" dirty=");Serial.println(config_dirty?1:0);
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    Serial.print("CFG slot=");Serial.print(i+1);
+    Serial.print(" slave=");Serial.print(devices[i].id);
+    Serial.print(" type=");Serial.print(devices[i].ws100?"ws":"dac");
+    Serial.print(" name=");Serial.println(devices[i].name);
+  }
+}
+static void config_set(char* input){
+  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return;}
+  unsigned slot=0,slave=0;char type[8]={0},name[40]={0};
+  if(sscanf(input,"cfg set %u %u %7s %39[^\r\n]",&slot,&slave,type,name)!=4 ||
+     slot<1||slot>CONFIG_SLOTS||slave<1||slave>247){
+    Serial.println("ERR CFG_USAGE cfg set <slot1..4> <slave1..247> <ws|dac> <name>");return;
+  }
+  bool ws=strcmp(type,"ws")==0;
+  if(!ws&&strcmp(type,"dac")){Serial.println("ERR CFG_TYPE");return;}
+  size_t len=strlen(name);
+  if(!len || len>=sizeof(devices[0].name)){Serial.println("ERR CFG_NAME_LEN");return;}
+  for(unsigned k=0;k<len;k++)if(!isalnum((unsigned char)name[k])&&name[k]!=' '&&name[k]!='_'&&name[k]!='-'&&name[k]!='.'){
+    Serial.println("ERR CFG_NAME_ASCII");return;
+  }
+  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=slot-1&&devices[i].id==slave){
+    Serial.println("ERR CFG_DUPLICATE_SLAVE");return;
+  }
+  DeviceCache& dev=devices[slot-1];
+  dev.id=uint8_t(slave);dev.ws100=ws;
+  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,len);
+  for(auto& reading:dev.readings)reading=Reading();
+  dev.successes=dev.failures=0;
+  config_dirty=true;
+  Serial.println("CFG UPDATED RAM_ONLY");
+}
+static void config_save(){
+  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return;}
+  if(!config_dirty&&config_revision){Serial.println("CFG UNCHANGED");return;}
+  SavedConfig c={};
+  c.magic=CONFIG_MAGIC;c.schema=CONFIG_SCHEMA;c.count=CONFIG_SLOTS;c.revision=config_revision+1;
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    c.entries[i].slave=devices[i].id;
+    c.entries[i].type=devices[i].ws100?0:1;
+    memcpy(c.entries[i].name,devices[i].name,sizeof(c.entries[i].name));
+  }
+  c.crc32=cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32));
+  EEPROM.put(0,c);
+  if(!EEPROM.commit()){Serial.println("ERR CFG_FLASH_SAVE");return;}
+  SavedConfig verify={};EEPROM.get(0,verify);
+  if(!config_valid(verify)||verify.revision!=c.revision){Serial.println("ERR CFG_VERIFY");return;}
+  config_revision=c.revision;config_dirty=false;
+  Serial.print("CFG SAVED rev=");Serial.println(config_revision);
+}
+
 static constexpr meters::Field dac_candidates[2]={
   {"voltage_candidate_v",0x0000,2,1.0,meters::Kind::FLOAT32},
   {"frequency_candidate_hz",0x0030,2,1.0,meters::Kind::FLOAT32}
 };
-static bool polling_enabled=false;
+
 static uint32_t next_poll_at=0;
 static uint32_t boot_poll_at=0;
 static unsigned scheduler_cursor=0;
@@ -329,6 +434,122 @@ static void print_measurements(){
     }
   }
 }
+
+// G3/G4 early READ-ONLY HTTP proof-of-concept; dynamic meter configuration,
+// WebSocket, authentication and persistent flash settings are NOT yet exposed.
+// No write endpoints. Browser reads the same cache as the USB measurements command.
+static void http_headers(EthernetClient& c,const char* mime,int code=200){
+  c.print("HTTP/1.1 ");c.println(code==200?"200 OK":code==404?"404 Not Found":"405 Method Not Allowed");
+  c.print("Content-Type: ");c.println(mime);
+  c.println("Connection: close");
+  c.println("Cache-Control: no-store");
+  c.println("X-Content-Type-Options: nosniff");
+  c.println();
+}
+static const char* json_status(const Reading& v,unsigned f,bool ws){
+  if(!v.valid)return "unknown";
+  return uint32_t(millis()-v.last_ok_ms)>2*field_interval_ms(f,ws)?"stale":"ok";
+}
+static void json_devices_array(EthernetClient& c){
+  c.print("[");
+  for(unsigned d=0;d<4;d++){
+    if(d)c.print(',');
+    const DeviceCache& dev=devices[d];
+    c.print("{\"device_id\":\"m00");c.print(d+1);
+    c.print("\",\"slave_id\":");c.print(dev.id);
+    c.print(",\"name\":\"");c.print(dev.name);
+    c.print("\",\"driver_type\":\"");c.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
+    c.print("\",\"enabled\":true}");
+  }
+  c.print("]");
+}
+static void json_devices(EthernetClient& c){
+  c.print("{\"api_version\":1,\"devices\":");
+  json_devices_array(c);
+  c.println("}");
+}
+static void json_measurements(EthernetClient& c){
+  c.print("{\"api_version\":1,\"uptime_ms\":");c.print(millis());
+  c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
+  c.print(",\"devices\":[");
+  for(unsigned d=0;d<4;d++){
+    if(d)c.print(',');
+    const DeviceCache& dev=devices[d];
+    unsigned count=dev.ws100?9:2;
+    c.print("{\"device_id\":\"m00");c.print(d+1);
+    c.print("\",\"slave_id\":");c.print(dev.id);
+    c.print(",\"fields\":{");
+    for(unsigned i=0;i<count;i++){
+      if(i)c.print(',');
+      const meters::Field& f=dev.ws100?meters::ws100[i]:dac_candidates[i];
+      const Reading& v=dev.readings[i];
+      c.print('"');c.print(f.name);c.print("\":{\"value\":");
+      if(v.valid)c.print(v.value,3);else c.print("null");
+      c.print(",\"status\":\"");c.print(json_status(v,i,dev.ws100));
+      c.print("\",\"age_ms\":");
+      if(v.valid)c.print(uint32_t(millis()-v.last_ok_ms));else c.print("null");
+      c.print("}");
+    }
+    c.print("}}");
+  }
+  c.println("]}");
+}
+static const char webpage[] PROGMEM=R"html(<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energy Meter HA-FU</title>
+<style>body{font:16px system-ui;background:#101820;color:#f4f4f4;margin:2em auto;max-width:980px;padding:0 1em}
+section{background:#1d2b37;padding:1em;border-radius:12px;margin:1em 0}
+table{width:100%;border-collapse:collapse}td,th{padding:.35em;border-bottom:1px solid #53606a;text-align:left}
+small{color:#c3d0db} .bad{color:#f7b685}</style></head>
+<body><h1>Energy Meter HA-FU</h1>
+<p>Nur lesen � Messwerte aus dem RP2040-RAM � Aktualisierung der Anzeige alle 10 Sekunden</p>
+<p id="info">Lade Messwerte �</p><main id="meters"></main>
+<small>Die Namen und DAC1100-Messwerte sind derzeit vorlaeufig. Konfiguration und WebSocket folgen.</small>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function tick(){
+ try{
+  const [dev,dat]=await Promise.all([fetch('/api/v1/devices').then(r=>r.json()),fetch('/api/v1/measurements').then(r=>r.json())]);
+  document.getElementById('info').textContent='Gateway aktiv � Uptime '+Math.round(dat.uptime_ms/1000)+' s � Polling '+(dat.polling?'aktiv':'pausiert');
+  document.getElementById('meters').innerHTML=dat.devices.map((d,i)=>'<section><h2>'+esc(dev.devices[i].name)+' � ID '+d.slave_id+'</h2><table><tr><th>Messgroesse</th><th>Wert</th><th>Status</th></tr>'+
+   Object.entries(d.fields).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+(v.value===null?'�':v.value)+'</td><td class="'+(v.status==='ok'?'':'bad')+'">'+esc(v.status)+(v.age_ms===null?'':', '+Math.round(v.age_ms/1000)+' s')+'</td></tr>').join('')+'</table></section>').join('');
+ }catch(e){document.getElementById('info').textContent='Keine HTTP-Verbindung: '+e.message;}
+}
+tick();setInterval(tick,10000);
+</script></body></html>)html";
+static void http_service(){
+  EthernetClient c=server.available();
+  if(!c)return;
+  char req[112]={0};size_t n=0;uint32_t t=millis();
+  // Bounded first-line read. Drop/close slow and malformed HTTP clients.
+  while(c.connected() && uint32_t(millis()-t)<120 && n<sizeof(req)-1){
+    if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')req[n++]=ch;}
+    else delay(1);
+  }
+  if(!n){c.stop();return;}
+  bool get=strncmp(req,"GET ",4)==0;
+  if(!get){http_headers(c,"text/plain",405);c.println("Read-only API");c.stop();return;}
+  const char* route=req+4;
+  if(strncmp(route,"/api/v1/measurements ",21)==0){http_headers(c,"application/json; charset=utf-8");json_measurements(c);}
+  else if(strncmp(route,"/api/v1/config ",15)==0){
+    http_headers(c,"application/json; charset=utf-8");
+    c.print("{\"schema_version\":1,\"revision\":");c.print(config_revision);
+    c.print(",\"read_only\":true,\"max_devices\":4,\"devices\":");
+    json_devices_array(c);
+    c.println("}");
+  }
+  else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
+  else if(strncmp(route,"/api/v1/info ",13)==0){
+    http_headers(c,"application/json; charset=utf-8");
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.1\",\"uptime_ms\":");c.print(millis());
+    c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
+    c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
+  }
+  else if(strncmp(route,"/ ",2)==0 || strncmp(route,"/index.html ",12)==0){http_headers(c,"text/html; charset=utf-8");c.print(webpage);}
+  else{http_headers(c,"text/plain",404);c.println("Not found");}
+  c.stop();
+}
+
 // Compact WS100 FC03 groups: 0x0100..0x0105 and 0x0106..0x010B
 // (six registers each), plus two independent energy counter reads.
 // The shorter blocks are compared on real hardware against a 12-register block.
@@ -498,6 +719,9 @@ static void probe_sample(){
   Serial.printf("PROBE_RX HIGH=%u LOW=%u EDGES=%u\n",hi,lo,edges);
 }
 static void command(char* cmd){
+  if(!strcmp(cmd,"cfg list")){config_list();return;}
+  if(!strncmp(cmd,"cfg set ",8)){config_set(cmd);return;}
+  if(!strcmp(cmd,"cfg save")){config_save();return;}
   if(!strcmp(cmd,"diag")){diag_print();return;}
   if(!strcmp(cmd,"diag trace on")){rtu_trace=true;Serial.println("DIAG_TRACE ON");return;}
   if(!strcmp(cmd,"diag trace off")){rtu_trace=false;Serial.println("DIAG_TRACE OFF");return;}
@@ -516,7 +740,7 @@ static void command(char* cmd){
   if(!strcmp(cmd,"status"))status();
   else if(!strcmp(cmd,"net"))network();
   else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
-  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements, diag, diag trace on|off, diag reset. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
+  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements, cfg list|set|save, diag, diag trace on|off, diag reset. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
   else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
   else {unsigned a,b,c;char tail;if(sscanf(cmd,"meter_ws %u %c",&a,&tail)==1){if(current_role!=Role::MASTER || a<1 || a>247){Serial.println("ERR meter args/role");return;} for(const auto& f:meters::ws100)rtu_read(a,f.address,f.words,3,&f);Serial.println("METER_DONE");}else if(sscanf(cmd,"rtu_input %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c,4);else if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
 }
@@ -538,6 +762,7 @@ void setup(){
   // Blink regardless of diagnosis result, so optical LED can be checked separately.
   led_on=false;digitalWrite(LED_N,HIGH);led_last_toggle=millis();
   boot_poll_at=millis()+2000;
+  config_load();
   Serial.println(marker);status();
 }
 void loop(){
@@ -551,8 +776,11 @@ void loop(){
   if(!polling_enabled && boot_poll_at && int32_t(millis()-boot_poll_at)>=0){boot_poll_at=0;set_role(Role::MASTER);polling_enabled=true;next_poll_at=millis();}
   poll_tick();
   passive_rx();
-  if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.5.1 PONG");c.stop();}}
+  if(spi_ok&&millis()-last_link>=1000){
+    last_link=millis();phy=wreg(0x002e);
+    if((phy&1)&&!net_ok&&(!net_attempted||uint32_t(millis()-last_net_attempt)>=60000))network();
+  }
+  if(net_ok){Ethernet.maintain();http_service();}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }
