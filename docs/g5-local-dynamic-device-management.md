@@ -34,3 +34,6 @@
 - **Skalierung**: 32 Geräte sind konfigurierbar, aber bei 9600 Baud kann die tatsächliche Abfragedauer mit vielen aktiven Zählern **deutlich länger als 10 s** ausfallen; ein Belastungs- und Fairness-Test ist für >4 physische Slaves offen.
 - **Sicherheit**: Bei Betrieb außerhalb eines isolierten vertraulichen LAN: Benutzeranmeldung/TLS oder anderer Zugriffsschutz erforderlich.
 - WebSocket und Home Assistant, Core1-Entkopplung, längerfristiger LAN-/RTU-Stabilitätstest.
+
+## DAC1100 V2 Lasttest vorbereitet
+Das lesende Skript `tools/dac_v2_load_test.py` speichert Messwerte von Slave 3 und 4 im CSV-Format; im LLO Desktop Agent aus dem Repository mit `C:\Users\LLO\.platformio\penv\Scripts\python.exe tools\dac_v2_load_test.py --duration 180 --interval 10` starten. Ein kurzer Testlauf mit 1s/1s erzeugte vier CSV-Zeilen von beiden Zählern ohne Kommunikationsfehler. Die neun DAC-Felder bleiben bis zum Vergleich mit einer sicher angeschlossenen bekannten Last und dem physischen Display **Kandidatenwerte**. Das Skript schaltet keine Lasten und sendet keine Modbus-Schreibbefehle; Ausgabe in ignoriertem Verzeichnis `tools/output/`.
