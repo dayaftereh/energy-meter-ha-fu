@@ -37,7 +37,7 @@ input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;wid
 <label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
 <p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
 <p id="message" aria-live="polite"></p></div>
-<small>Derzeit maximal vier Geräte. DAC1100 V2 ist noch in technischer Prüfung. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+<small>Derzeit maximal vier Geräte. DAC1100 V3: alle neun Felder lesbar, Last- und Displayabgleich noch offen. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
 </section></main>
 <footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
@@ -46,7 +46,15 @@ const labels={
  apparent_power_va:['Scheinleistung','VA'],reactive_power_var:['Blindleistung','var'],
  frequency_hz:['Netzfrequenz','Hz'],power_factor:['Leistungsfaktor',''],
  energy_import_kwh:['Energiebezug','kWh'],energy_export_kwh:['Energieeinspeisung','kWh'],
- voltage_candidate_v:['Spannung (vorläufig)','V'],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz']
+ voltage_candidate_v:['Spannung (vorläufig)','V'],
+ current_candidate_a:['Strom (ungeprüft)','A'],
+ active_power_candidate_w:['Wirkleistung (ungeprüft)','W'],
+ reactive_power_candidate_var:['Blindleistung (ungeprüft)','var'],
+ apparent_power_candidate_va:['Scheinleistung (ungeprüft)','VA'],
+ power_factor_candidate:['Leistungsfaktor (ungeprüft)',''],
+ frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz'],
+ energy_import_candidate_kwh:['Energiebezug (ungeprüft)','kWh'],
+ energy_export_candidate_kwh:['Energieeinspeisung (ungeprüft)','kWh']
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let settingsRevision=-1,settingsInitialized=false;
@@ -74,7 +82,7 @@ function renderSettings(cfg){
   '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
   '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
   '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
-  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2 (vorläufig)</option></select></td>'+
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V3 (vorläufig)</option></select></td>'+
   '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
 }
 async function tick(){

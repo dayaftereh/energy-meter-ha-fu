@@ -21,7 +21,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.7.1";
+static const char* marker="EM-HA-FU-0.8.0";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -483,10 +483,21 @@ static const char* web_update_config(char* body){
   return nullptr;
 }
 
-static constexpr meters::Field dac_candidates[2]={
+// DAC1100 V3 experimental field map: FC04, big-endian IEEE754 FLOAT32.
+// Live validated on IDs3+4 without load. Voltage and frequency agree with
+// mains; current, power, PF and energy require known-load and display comparison.
+static constexpr meters::Field dac_candidates[9]={
   {"voltage_candidate_v",0x0000,2,1.0,meters::Kind::FLOAT32},
-  {"frequency_candidate_hz",0x0030,2,1.0,meters::Kind::FLOAT32}
+  {"current_candidate_a",0x0006,2,1.0,meters::Kind::FLOAT32},
+  {"active_power_candidate_w",0x000C,2,1.0,meters::Kind::FLOAT32},
+  {"reactive_power_candidate_var",0x0012,2,1.0,meters::Kind::FLOAT32},
+  {"apparent_power_candidate_va",0x0018,2,1.0,meters::Kind::FLOAT32},
+  {"power_factor_candidate",0x001E,2,1.0,meters::Kind::FLOAT32},
+  {"frequency_candidate_hz",0x0030,2,1.0,meters::Kind::FLOAT32},
+  {"energy_import_candidate_kwh",0x0500,2,1.0,meters::Kind::FLOAT32},
+  {"energy_export_candidate_kwh",0x0502,2,1.0,meters::Kind::FLOAT32}
 };
+static constexpr unsigned DAC_FIELD_COUNT=sizeof(dac_candidates)/sizeof(dac_candidates[0]);
 
 static uint32_t next_poll_at=0;
 static uint32_t boot_poll_at=0;
@@ -505,9 +516,9 @@ static void print_measurements(){
   Serial.print(" failed=");Serial.println(poll_fail);
   for(unsigned d=0;d<4;d++){
     const DeviceCache& dev=devices[d];
-    unsigned count=dev.ws100?9:2;
+    unsigned count=dev.ws100?9:DAC_FIELD_COUNT;
     Serial.print("DEVICE id=");Serial.print(dev.id);
-    Serial.print(" type=");Serial.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
+    Serial.print(" type=");Serial.print(dev.ws100?"ws100_1943":"dac1100_v3_candidate");
     Serial.print(" success=");Serial.print(dev.successes);
     Serial.print(" errors=");Serial.println(dev.failures);
     for(unsigned i=0;i<count;i++){
@@ -552,7 +563,7 @@ static void json_devices_array(EthernetClient& c){
     c.print("{\"device_id\":\"m00");c.print(d+1);
     c.print("\",\"slave_id\":");c.print(dev.id);
     c.print(",\"name\":\"");c.print(dev.name);
-    c.print("\",\"driver_type\":\"");c.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
+    c.print("\",\"driver_type\":\"");c.print(dev.ws100?"ws100_1943":"dac1100_v3_candidate");
     c.print("\",\"enabled\":true}");
   }
   c.print("]");
@@ -569,7 +580,7 @@ static void json_measurements(EthernetClient& c){
   for(unsigned d=0;d<4;d++){
     if(d)c.print(',');
     const DeviceCache& dev=devices[d];
-    unsigned count=dev.ws100?9:2;
+    unsigned count=dev.ws100?9:DAC_FIELD_COUNT;
     c.print("{\"device_id\":\"m00");c.print(d+1);
     c.print("\",\"slave_id\":");c.print(dev.id);
     c.print(",\"fields\":{");
@@ -579,6 +590,7 @@ static void json_measurements(EthernetClient& c){
       const Reading& v=dev.readings[i];
       c.print('"');c.print(f.name);c.print("\":{\"value\":");
       if(v.valid)c.print(v.value,3);else c.print("null");
+      if(!dev.ws100)c.print(",\"verification\":\"provisional\"");
       c.print(",\"status\":\"");c.print(json_status(v,i,dev.ws100));
       c.print("\",\"age_ms\":");
       if(v.valid)c.print(uint32_t(millis()-v.last_ok_ms));else c.print("null");
@@ -627,7 +639,7 @@ input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;wid
 <label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
 <p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
 <p id="message" aria-live="polite"></p></div>
-<small>Derzeit maximal vier Geräte. DAC1100 V2 ist noch in technischer Prüfung. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+<small>Derzeit maximal vier Geräte. DAC1100 V3: alle neun Felder lesbar, Last- und Displayabgleich noch offen. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
 </section></main>
 <footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
@@ -636,7 +648,15 @@ const labels={
  apparent_power_va:['Scheinleistung','VA'],reactive_power_var:['Blindleistung','var'],
  frequency_hz:['Netzfrequenz','Hz'],power_factor:['Leistungsfaktor',''],
  energy_import_kwh:['Energiebezug','kWh'],energy_export_kwh:['Energieeinspeisung','kWh'],
- voltage_candidate_v:['Spannung (vorläufig)','V'],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz']
+ voltage_candidate_v:['Spannung (vorläufig)','V'],
+ current_candidate_a:['Strom (ungeprüft)','A'],
+ active_power_candidate_w:['Wirkleistung (ungeprüft)','W'],
+ reactive_power_candidate_var:['Blindleistung (ungeprüft)','var'],
+ apparent_power_candidate_va:['Scheinleistung (ungeprüft)','VA'],
+ power_factor_candidate:['Leistungsfaktor (ungeprüft)',''],
+ frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz'],
+ energy_import_candidate_kwh:['Energiebezug (ungeprüft)','kWh'],
+ energy_export_candidate_kwh:['Energieeinspeisung (ungeprüft)','kWh']
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let settingsRevision=-1,settingsInitialized=false;
@@ -664,7 +684,7 @@ function renderSettings(cfg){
   '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
   '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
   '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
-  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2 (vorläufig)</option></select></td>'+
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V3 (vorläufig)</option></select></td>'+
   '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
 }
 async function tick(){
@@ -755,7 +775,7 @@ static void http_service(){
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.7.1\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.8.0\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -788,20 +808,24 @@ static void http_service(){
 // The shorter blocks are compared on real hardware against a 12-register block.
 static void poll_tick(){
   if(!polling_enabled || current_role!=Role::MASTER || int32_t(millis()-next_poll_at)<0)return;
-  // 4 groups per WS100 device + 2 individual DAC candidate fields.
-  constexpr unsigned slots=2*4+2*2;
+  // WS100: 4 groups. DAC V3 candidate: four FC04 groups (16+16+2+4
+  // registers). No 32-word read: real DAC devices did not answer it.
+  constexpr unsigned slots=4*4;
   for(unsigned step=0;step<slots;step++){
     unsigned idx=(scheduler_cursor+step)%slots;
-    unsigned d=idx<8?idx/4:2+(idx-8)/2;
-    unsigned group=idx<8?idx%4:(idx-8)%2;
+    unsigned d=idx/4,group=idx%4;
     DeviceCache& dev=devices[d];
-    unsigned first=dev.ws100?(group==0?0:group==1?3:group==2?7:8):group;
-    unsigned last=dev.ws100?(group==0?3:group==1?7:first+1):first+1;
+    unsigned first=dev.ws100?(group==0?0:group==1?3:group==2?7:8):
+               (group==0?0:group==1?3:group==2?6:7);
+    unsigned last=dev.ws100?(group==0?3:group==1?7:first+1):
+              (group==0?3:group==1?6:group==2?7:9);
     Reading& deadline=dev.readings[first];
     if(int32_t(millis()-deadline.next_due_ms)<0)continue;
     scheduler_cursor=(idx+1)%slots;
-    uint16_t addr=dev.ws100?(group==0?0x100:group==1?0x106:meters::ws100[first].address):dac_candidates[first].address;
-    uint8_t count=dev.ws100?(group==0||group==1?6:2):2;
+    uint16_t addr=dev.ws100?(group==0?0x100:group==1?0x106:meters::ws100[first].address):
+                    (group==0?0x0000:group==1?0x0010:group==2?0x0030:0x0500);
+    uint8_t count=dev.ws100?(group<=1?6:2):
+                 (group<=1?16:group==2?2:4);
     uint8_t q[8]={dev.id,uint8_t(dev.ws100?3:4),uint8_t(addr>>8),uint8_t(addr),0,count,0,0};
     append_crc(q,6);
     uint8_t block[32]={0};
@@ -809,7 +833,7 @@ static void poll_tick(){
     uint32_t now=millis();
     if(ok){
       bool values_ok=true;
-      double values[7]={0};
+      double values[4]={0};
       for(unsigned f=first;f<last;f++){
         const meters::Field& field=dev.ws100?meters::ws100[f]:dac_candidates[f];
         unsigned offset=2*(field.address-addr);
