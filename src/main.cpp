@@ -23,7 +23,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-1.1.1";
+static const char* marker="EM-HA-FU-1.2.3";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -36,22 +36,47 @@ static uint8_t versionr=0, phy=0;
 static uint32_t valid_rtu=0, invalid_rtu=0, rx_bytes=0, last_status=0, last_link=0, last_net_attempt=0;
 static uint32_t phy_link_up_samples=0, phy_link_down_samples=0, phy_flaps=0, dhcp_attempts=0;
 static uint8_t phy_last_link=2, phy_consecutive_up=0, phy_consecutive_down=0;
+struct NetworkSettings {
+  uint8_t mode=0; // 0=DHCP,1=static
+  uint8_t ip[4]={0};
+  uint8_t mask[4]={0};
+  uint8_t gateway[4]={0};
+  uint8_t dns[4]={0};
+};
+static NetworkSettings net_settings;
+static uint32_t net_apply_at=0;
+static char mac_text[18]={0};
+static IPAddress addr(const uint8_t a[4]){return IPAddress(a[0],a[1],a[2],a[3]);}
+static void net_mac_string(){
+  snprintf(mac_text,sizeof(mac_text),"%02X:%02X:%02X:%02X:%02X:%02X",
+           mac[0],mac[1],mac[2],mac[3],mac[4],mac[5]);
+}
 static uint8_t slave_reply[96];
 static size_t slave_reply_len=0;
 static uint32_t slave_due_ms=0;
 static bool slave_pending=false;
 static uint32_t slave_rx_count=0, slave_tx_count=0, slave_ignored_count=0;
 
-// Active-low error LED D26 (GP19): LISTEN slow 2s, SLAVE 1Hz, MASTER 5Hz.
-static uint32_t led_last_toggle=0;
+// Active-low ERROR LED D26 / GPIO19. Monotonic patterns:
+// healthy: 100ms pulse every 3s; DHCP/link warning: double pulse every 2s;
+// recent RTU errors: triple pulse every 2s; sustained RTU loss: rapid flash.
+static uint32_t rtu_last_good_ms=0,rtu_last_fail_ms=0,rtu_good_count=0;
 static bool led_on=false;
+static const char* led_mode_name(){
+  if(millis()>60000 && !rtu_good_count && current_role==Role::MASTER)return "RTU_NO_DATA";
+  if(rtu_last_fail_ms && uint32_t(millis()-rtu_last_fail_ms)<30000)return "RTU_ERRORS";
+  if(millis()>15000 && !net_ok)return "NETWORK";
+  return "HEALTHY";
+}
 static void led_tick(){
-  const uint32_t half_period=current_role==Role::MASTER?100:current_role==Role::SLAVE?500:1000;
-  const uint32_t now=millis();
-  if(uint32_t(now-led_last_toggle)>=half_period){
-    led_last_toggle=now;led_on=!led_on;
-    digitalWrite(LED_N,led_on?LOW:HIGH);
-  }
+  const char* mode=led_mode_name();
+  uint32_t now=millis(),tick=now%3000u;
+  bool state=false;
+  if(!strcmp(mode,"RTU_NO_DATA"))state=(now%400u)<200u;
+  else if(!strcmp(mode,"RTU_ERRORS")){tick=now%2000u;state=tick<110||(tick>=300&&tick<410)||(tick>=600&&tick<710);}
+  else if(!strcmp(mode,"NETWORK")){tick=now%2000u;state=tick<110||(tick>=300&&tick<410);}
+  else state=tick<100u;
+  if(led_on!=state){led_on=state;digitalWrite(LED_N,state?LOW:HIGH);}
 }
 static EthernetServer server(TCP_PORT);
 static uint8_t frame[256]; static uint16_t frame_len=0; static uint32_t frame_last=0;
@@ -124,6 +149,8 @@ static void status() {
   Serial.print(" LINK=");Serial.print(spi_ok&&(phy&1)?"UP":"DOWN_OR_UNKNOWN");
   Serial.print(" SPEED=");Serial.print(phy&2?"100":"10");
   Serial.print(" DUPLEX=");Serial.print(phy&4?"FULL":"HALF");
+  Serial.print(" NET_MODE=");Serial.print(net_settings.mode?"STATIC":"DHCP");
+  Serial.print(" MAC=");Serial.print(mac_text);
   Serial.print(" DHCP=");Serial.print(net_ok?"PASS":net_attempted?"NO_LEASE":"PENDING");
   Serial.print(" LINK_UP_SAMPLES=");Serial.print(phy_link_up_samples);
   Serial.print(" LINK_DOWN_SAMPLES=");Serial.print(phy_link_down_samples);
@@ -132,7 +159,7 @@ static void status() {
   if(net_ok){Serial.print(" IP=");Serial.print(Ethernet.localIP());Serial.print(" MASK=");Serial.print(Ethernet.subnetMask());}
   Serial.print(" UART1_INTERNAL=");Serial.print(uart_ok?"PASS":"FAIL");
   Serial.print(" MODBUS_CRC=");Serial.print(crc_ok?"PASS":"FAIL");
-  Serial.print(" LED_HALF_MS=");Serial.print(current_role==Role::MASTER?100:current_role==Role::SLAVE?500:1000);
+  Serial.print(" LED_MODE=");Serial.print(led_mode_name());
   Serial.print(" LED_D26_STATE=");Serial.print(led_on?"ON":"OFF");
   if(current_role==Role::SLAVE){
     Serial.print(" UNIT=");Serial.print(SLAVE_UNIT);
@@ -152,13 +179,18 @@ static void status() {
 static void network() {
   if(!spi_ok){Serial.println("NET SKIP SPI_FAIL");return;}
   phy=wreg(0x002e);if(!(phy&1)){Serial.println("NET SKIP LINK_DOWN");return;}
-  Serial.print("NET DHCP START MAC=");
-  for(unsigned i=0;i<6;i++){if(i)Serial.print(":");if(mac[i]<16)Serial.print("0");Serial.print(mac[i],HEX);}
-  Serial.println();
+  Serial.print("NET START MODE=");Serial.print(net_settings.mode?"STATIC":"DHCP");
+  Serial.print(" MAC=");Serial.println(mac_text);
   net_attempted=true;last_net_attempt=millis();dhcp_attempts++;
   Ethernet.init(CS_PIN);
-  net_ok=Ethernet.begin(mac,2200,800)==1;
-  if(net_ok){server.begin();Serial.print("NET DHCP PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
+  if(net_settings.mode){
+    Ethernet.begin(mac,addr(net_settings.ip),addr(net_settings.dns),
+                   addr(net_settings.gateway),addr(net_settings.mask));
+    net_ok=true;
+  }else{
+    net_ok=Ethernet.begin(mac,2200,800)==1;
+  }
+  if(net_ok){server.begin();Serial.print("NET PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
   else Serial.println("NET DHCP NO_LEASE");
 }
 static void rs485_send(const uint8_t* data,size_t n){
@@ -311,13 +343,19 @@ static constexpr uint32_t RTU_MIN_REQUEST_GAP_MS=150;
 // v2 fits in a single 4096-byte emulated EEPROM sector, with CRC32.
 // This sector is NOT power-cut atomic; do not claim dual-bank guarantees.
 static constexpr uint32_t CONFIG_MAGIC=0x46554148u;
-static constexpr uint16_t CONFIG_SCHEMA=2;
+static constexpr uint16_t CONFIG_SCHEMA=3;
 struct SavedDevice {uint8_t slave;uint8_t type;char name[40];};
 struct SavedConfig {
   uint32_t magic;
   uint16_t schema;
   uint16_t count;
   uint32_t revision;
+  SavedDevice entries[CONFIG_SLOTS];
+  NetworkSettings network;
+  uint32_t crc32;
+};
+struct SavedConfigV2 {
+  uint32_t magic;uint16_t schema;uint16_t count;uint32_t revision;
   SavedDevice entries[CONFIG_SLOTS];
   uint32_t crc32;
 };
@@ -347,6 +385,11 @@ static bool saved_entries_valid(const SavedDevice* a,unsigned n){
 static bool config_valid(const SavedConfig& c){
   return c.magic==CONFIG_MAGIC && c.schema==CONFIG_SCHEMA && c.count==CONFIG_SLOTS &&
          cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32))==c.crc32 &&
+         saved_entries_valid(c.entries,CONFIG_SLOTS);
+}
+static bool config_v2_valid(const SavedConfigV2& c){
+  return c.magic==CONFIG_MAGIC && c.schema==2 && c.count==CONFIG_SLOTS &&
+         cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfigV2,crc32))==c.crc32 &&
          saved_entries_valid(c.entries,CONFIG_SLOTS);
 }
 static bool legacy_valid(const SavedLegacyConfig& c){
@@ -396,6 +439,25 @@ static bool config_bank_valid(unsigned bank,SavedConfig* out=nullptr){
   if(out)*out=c;
   return true;
 }
+static bool config_v2_bank_valid(unsigned bank,SavedConfigV2* out=nullptr){
+  const uint8_t* sector=config_sector(bank);
+  SavedConfigV2 old={};BankMarker mark={};
+  memcpy(&old,sector,sizeof(old));memcpy(&mark,sector+CONFIG_COMMIT_OFFSET,sizeof(mark));
+  if(!config_v2_valid(old)||mark.magic!=CONFIG_MARKER||mark.revision!=old.revision ||
+     mark.config_crc!=old.crc32 ||
+     mark.check!=(CONFIG_MARKER^mark.revision^mark.config_crc^0xA56C12D4u))return false;
+  if(out)*out=old;
+  return true;
+}
+static void config_apply_v2(const SavedConfigV2& c){
+  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+    devices[i].id=c.entries[i].slave;devices[i].ws100=c.entries[i].type==0;
+    memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
+    for(auto& reading:devices[i].readings)reading=Reading();
+  }
+  net_settings=NetworkSettings();
+  config_revision=c.revision;config_dirty=true; // migrate on next save
+}
 static void config_apply(const SavedConfig& c){
   for(unsigned i=0;i<CONFIG_SLOTS;i++){
     devices[i].id=c.entries[i].slave;
@@ -404,6 +466,7 @@ static void config_apply(const SavedConfig& c){
     for(auto& reading:devices[i].readings)reading=Reading();
     devices[i].successes=devices[i].failures=0;
   }
+  net_settings=c.network;
   config_revision=c.revision;config_dirty=false;
 }
 static void config_storage_status(){
@@ -430,11 +493,20 @@ static void config_load(){
     Serial.print(" rev=");Serial.println(config_revision);
     return;
   }
+  // Preserve the last committed V2 configuration when upgrading firmware.
+  SavedConfigV2 v2a={},v2b={};
+  bool olda=config_v2_bank_valid(0,&v2a),oldb=config_v2_bank_valid(1,&v2b);
+  if(olda||oldb){
+    config_active_bank=!olda?1:!oldb?0:int32_t(v2b.revision-v2a.revision)>0?1:0;
+    config_apply_v2(config_active_bank==0?v2a:v2b);
+    Serial.print("CFG V2 BANK MIGRATE rev=");Serial.println(config_revision);
+    return;
+  }
   // Existing on-device four/32-slot EEPROM-format sector remains readable
   // without EEPROM.begin() because the sector is memory mapped in XIP.
-  SavedConfig c={};memcpy(&c,config_sector(1),sizeof(c));
-  if(config_valid(c)){
-    config_apply(c);config_active_bank=-1;
+  SavedConfigV2 c={};memcpy(&c,config_sector(1),sizeof(c));
+  if(config_v2_valid(c)){
+    config_apply_v2(c);config_active_bank=-1;
     Serial.print("CFG V2 LEGACY rev=");Serial.println(config_revision);
     return;
   }
@@ -512,6 +584,7 @@ static bool config_save(){
     c.entries[i].type=devices[i].ws100?0:1;
     memcpy(c.entries[i].name,devices[i].name,sizeof(c.entries[i].name));
   }
+  c.network=net_settings;
   c.crc32=cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32));
   const unsigned target=config_active_bank==0?1:0;
   if(!config_write_bank(target,c)){
@@ -563,6 +636,54 @@ static bool utf8_name_valid(const char* name){
 // LAN-local configuration endpoint. No USB token, by user request. A custom
 // header and same-Origin check in HTTP service mitigate browser CSRF, but
 // **do not authenticate** other LAN users. Keep on a trusted LAN only.
+static bool parse_ipv4(const char* text,uint8_t out[4]){
+  if(!text||strlen(text)>15)return false;
+  unsigned a[4]={0};char tail=0;
+  if(sscanf(text,"%u.%u.%u.%u%c",&a[0],&a[1],&a[2],&a[3],&tail)!=4)return false;
+  for(unsigned i=0;i<4;i++){if(a[i]>255)return false;out[i]=uint8_t(a[i]);}
+  return true;
+}
+static bool valid_net_settings(const NetworkSettings& n){
+  if(n.mode==0)return true;
+  if(n.mode!=1 || !n.ip[0] || n.ip[0]>=224 ||
+     !n.gateway[0] || !n.dns[0])return false;
+  uint32_t mask=0;
+  for(unsigned i=0;i<4;i++)mask=(mask<<8)|n.mask[i];
+  if(!mask || mask==0xffffffffu || ((~mask)&((~mask)+1u))!=0)return false;
+  for(unsigned i=0;i<4;i++)if((n.ip[i]&n.mask[i])!=(n.gateway[i]&n.mask[i]))return false;
+  uint32_t host=0,inv=~mask;
+  for(unsigned i=0;i<4;i++)host=(host<<8)|n.ip[i];
+  if((host&inv)==0 || (host&inv)==inv)return false;
+  return true;
+}
+static const char* web_update_network(char* body){
+  NetworkSettings candidate={};
+  if(strcmp(body,"dhcp")!=0){
+    // static\nip\nmask\ngateway\ndns
+    char* items[5]={body};
+    for(unsigned i=1;i<5;i++){
+      char* delim=strchr(items[i-1],'\n');if(!delim)return "format";
+      *delim=0;items[i]=delim+1;
+    }
+    if(strcmp(items[0],"static") ||
+       !parse_ipv4(items[1],candidate.ip) || !parse_ipv4(items[2],candidate.mask) ||
+       !parse_ipv4(items[3],candidate.gateway) || !parse_ipv4(items[4],candidate.dns))
+      return "address";
+    candidate.mode=1;
+    if(!valid_net_settings(candidate))return "network_invalid";
+  }
+  bool same=memcmp(&net_settings,&candidate,sizeof(candidate))==0;
+  if(same&&!config_dirty)return nullptr;
+  NetworkSettings previous=net_settings;
+  bool dirty_before=config_dirty,was_polling=polling_enabled;
+  polling_enabled=false;net_settings=candidate;config_dirty=true;
+  bool saved=config_save();
+  if(!saved){net_settings=previous;config_dirty=dirty_before;}
+  polling_enabled=was_polling;
+  if(!saved)return "flash";
+  net_apply_at=millis()+2000; // allow HTTP response to finish before IP changes
+  return nullptr;
+}
 static const char* web_update_config(char* body){
   char* action=body;
   char* cur=strchr(action,'\n');if(cur)*cur++=0;
@@ -744,7 +865,7 @@ static void json_measurements(EthernetClient& c){
 }
 static const char api_docs[] PROGMEM=R"apimd(# Energy Meter HA-FU — Local REST API
 
-Firmware: `EM-HA-FU-1.1.1` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
+Firmware: `EM-HA-FU-1.2.3` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
 
 This document is served **by the RP2040 itself** at `GET /api/v1/docs.md`. The dashboard uses the same REST endpoints. No WebSocket, MQTT, Home Assistant discovery, TLS, or account-based authentication is currently implemented.
 
@@ -754,6 +875,8 @@ This document is served **by the RP2040 itself** at `GET /api/v1/docs.md`. The d
 | --- | --- | --- |
 | GET | `/` or `/index.html` | Responsive HTML dashboard |
 | GET | `/api/v1/info` | Firmware, uptime, polling, IP |
+| GET | /api/v1/network | Network mode, MAC, IP, mask, gateway, DNS and LED status |
+| POST | /api/v1/network | Set DHCP or static IPv4 from the local LAN |
 | GET | `/api/v1/devices` | Active devices, stable slot, model, slave ID |
 | GET | `/api/v1/measurements` | Current RAM-cached readings and freshness |
 | GET | `/api/v1/config` | Current editable configuration and revision |
@@ -778,7 +901,7 @@ curl -o energy-meter-api.md http://192.168.5.200/api/v1/docs.md
 
 **GET /api/v1/measurements** returns `api_version`, `uptime_ms`, `polling`, and `devices`. Each device contains `device_id`, `slave_id` and a `fields` object. Individual field readings include `value` (number or null), `status` (`ok`, `stale`, `unknown`) and `age_ms` (integer or null); DAC1100 V2 entries also include `verification:"provisional"`. Do not interpret stale or unknown as zero.
 
-**GET /api/v1/config** returns `schema_version:2`, `revision`, `read_only:false`, `requires_usb_unlock:false`, `max_devices:32`, `active_count` and the same active `devices` array.
+**GET /api/v1/config** returns `schema_version:3`, `revision`, `read_only:false`, `requires_usb_unlock:false`, `max_devices:32`, `active_count` and the same active `devices` array.
 
 ## Modifying configuration (trusted LAN only)
 
@@ -827,11 +950,33 @@ DAC1100 V2 (candidate mapping): `voltage_candidate_v`, `current_candidate_a`, `a
 
 DAC power/energy registers and energy direction are **not yet calibrated against a known load**. Treat these values as provisional, not billing-grade.
 
+## Network settings and error LED
+
+GET /api/v1/network returns mode (dhcp or static), mac (immutable RP2040-derived address), ip, mask, gateway, dns, link, connected, dhcp_ok, config_revision and led_mode.
+
+POST /api/v1/network uses a text/plain body and the header X-Local-Config: 1. No login is implemented, so this is for a trusted local LAN only.
+
+DHCP payload:
+- dhcp
+
+Static IPv4 payload is five newline-separated lines: static, IPv4 address, subnet mask, gateway and DNS address. Example:
+1. static
+2. 192.168.5.201
+3. 255.255.248.0
+4. 192.168.2.1
+5. 192.168.2.1
+
+The five lines above must be sent without numbered prefixes. IPv4 octets, contiguous mask, subnet membership and network/broadcast address are checked. IP conflicts are NOT detected; reserve the chosen address on the LAN. The device saves network settings in dual-bank flash and applies them two seconds after the HTTP reply. Open the new device URL after changing its IP address.
+
+Emergency recovery through USB: the serial command net dhcp reset saves DHCP and restores network access. No unlock code.
+
+Active-low ERROR LED D26/GP19 signals healthy with one brief 100ms pulse every three seconds, network warnings with two pulses, recent Modbus errors with three pulses and no Modbus readings for 60 seconds with a rapid flash. Diagnostic status: LED_MODE in the USB status output and led_mode in the network API.
+
 ## Operation and limitations
 
 Modbus RTU: 9600 baud, 8N1; read-only field polling by the RP2040, nominal cadence ~10 seconds. With 32 active meters, actual refresh can exceed 10 seconds. Offline devices are backed off. Cached readings are served over HTTP. Network IP is obtained through DHCP. Configuration persists in two alternating CRC32-validated 4-KiB flash banks; a simulated interrupted write recovered correctly, but real power removal during write remains untested.
 
-This document describes the deployed functionality as of firmware 1.1.0. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
+This document describes the deployed functionality as of firmware 1.2.3. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
 )apimd";
 static const char webpage[] PROGMEM=R"html(<!doctype html>
 <html lang="de">
@@ -906,6 +1051,21 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 <label><span data-i18n="type">Zählertyp</span><select id="new-type"><option value="ws">B+G WS100-1943</option><option value="dac">DAC1100 V2</option></select></label>
 <button id="add-btn" data-i18n="add">Hinzufügen</button></div><p id="message" aria-live="polite"></p>
 <p class="hint" data-i18n="managehint">Bis zu 32 Geräte; eindeutige Slave-ID 1–247. Speicherung über zwei Flash-Bänke. Zugriff nur im vertrauenswürdigen LAN.</p></div>
+<div class="card" id="network-card">
+<h2 data-i18n="netheading">Netzwerkeinstellungen</h2>
+<p data-i18n="netinfo">DHCP oder feste IPv4-Adresse. Die MAC-Adresse bleibt unverändert. Änderungen werden im A/B-Flash gespeichert und anschließend auf Ethernet angewandt.</p>
+<div class="add-controls">
+<label><span data-i18n="netmode">IP-Zuweisung</span><select id="net-mode"><option value="dhcp">DHCP</option><option value="static" data-i18n="static">Feste IP</option></select></label>
+<label><span data-i18n="netip">IPv4-Adresse</span><input id="net-ip" placeholder="192.168.5.200" inputmode="decimal"></label>
+<label><span data-i18n="netmask">Subnetzmaske</span><input id="net-mask" placeholder="255.255.248.0" inputmode="decimal"></label>
+<label><span data-i18n="netgw">Gateway</span><input id="net-gateway" placeholder="192.168.2.1" inputmode="decimal"></label>
+<label>DNS <input id="net-dns" placeholder="192.168.2.1" inputmode="decimal"></label>
+</div>
+<p class="hint"><span data-i18n="netmac">MAC-Adresse:</span> <code id="net-mac">–</code> · <span data-i18n="netcurrent">Aktuelle IP:</span> <code id="net-current">–</code> · <span id="net-led">–</span></p>
+<div class="buttons"><button id="net-save" data-i18n="netsave">Netzwerk übernehmen</button><button id="net-reset" class="secondary" data-i18n="netrefresh">Werte neu laden</button></div>
+<p id="net-message" aria-live="polite"></p>
+<p class="warn" data-i18n="netwarning">Achtung: Eine geänderte feste IP kann die aktuelle Webseite unterbrechen. Verwende dann die neue IP-Adresse. Prüfe IP-Konflikte vorher am Router/Switch. Im Notfall ist über USB „net dhcp reset“ möglich.</p>
+</div>
 </section>
 <section id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
 <div class="card"><h2 data-i18n="apidocs">REST-API Dokumentation</h2><p data-i18n="apiinfo">Die Dokumentation wird direkt vom RP2040 ausgeliefert. Sie ist für Menschen und KI-Agenten als Markdown abrufbar.</p>
@@ -935,13 +1095,15 @@ function iconButton(kind,label){return '<span class="action-icon">'+icons[kind]+
 const tr={
 de:{subtitle:'Lokales Energie-Monitoring in Echtzeit',language:'Sprache',meters:'Messwerte',settings:'Geräteverwaltung',api:'API & Dokumentation',livevalues:'Aktuelle Messwerte',value:'Messwert',stateLabel:'Status',loading:'Lade Daten …',slot:'Slot',name:'Name',slaveid:'Slave-ID',type:'Zählertyp',actions:'Aktionen',manageinfo:'Zähler ohne Neustart hinzufügen, ändern oder löschen. Die physische Modbus-Adresse am Zähler ändert sich dadurch nicht.',addmeter:'Neuen Zähler hinzufügen',add:'Hinzufügen',save:'Speichern',delete:'Löschen',cancel:'Abbrechen',deleteTitle:'Zähler entfernen?',deleteQuestion:'Diesen Zähler wirklich aus der Konfiguration löschen?',managehint:'Bis zu 32 Geräte; eindeutige Slave-ID 1–247. Speicherung über zwei Flash-Bänke. Zugriff nur im vertrauenswürdigen LAN.',apidocs:'REST-API Dokumentation',apiinfo:'Die Dokumentation wird direkt vom RP2040 ausgeliefert. Sie ist für Menschen und KI-Agenten als Markdown abrufbar.',openmd:'Markdown öffnen',downloadmd:'Markdown herunterladen',preview:'Dokumentation (Live-Vorschau)',footer:'Modbus-Abfrage alle ~10 Sekunden · Kein zusätzliches Bus-Polling durch das Dashboard · DAC1100-V2-Register noch vorläufig',connecting:'Verbindung wird aufgebaut …',connectingSub:'Gateway und Messwerte werden geladen.',online:'Gateway online · Modbus aktiv',paused:'Gateway online · Polling pausiert',onlineSub:'Laufzeit {s} s · {n} Zähler · aktualisiert alle 10 s',offline:'Verbindung unterbrochen',offlineSub:'Erneuter Verbindungsversuch folgt automatisch · {reason}',current:'Aktuell',stale:'Veraltet',unknown:'Noch kein Wert',age:'{s} s alt',provisional:'Registerzuordnung in Prüfung',configStatus:'Revision {rev} · {n} / {max} Geräte',saved:'Gespeichert · Revision {rev}',added:'Zähler hinzugefügt · Revision {rev}',deleted:'Zähler gelöscht · Revision {rev}',failed:'Fehler: {message}',invalidName:'Name muss 1 bis 39 UTF-8-Bytes lang sein.',invalidId:'Slave-ID muss zwischen 1 und 247 liegen.',waiting:'Verarbeite Änderung …'},
 en:{subtitle:'Live local energy monitoring',language:'Language',meters:'Measurements',settings:'Device management',api:'API & documentation',livevalues:'Live readings',value:'Value',stateLabel:'Status',loading:'Loading data …',slot:'Slot',name:'Name',slaveid:'Slave ID',type:'Meter type',actions:'Actions',manageinfo:'Add, edit or remove meters without rebooting. This does not change the physical meter Modbus address.',addmeter:'Add a new meter',add:'Add meter',save:'Save',delete:'Remove',cancel:'Cancel',deleteTitle:'Remove meter?',deleteQuestion:'Remove this meter from configuration?',managehint:'Up to 32 devices; unique slave ID 1–247. Dual-bank flash persistence. Trusted LAN only.',apidocs:'REST API documentation',apiinfo:'The RP2040 serves the API documentation directly. Download Markdown for humans and AI agents.',openmd:'Open Markdown',downloadmd:'Download Markdown',preview:'Documentation (live preview)',footer:'Modbus polling ~10 seconds · Dashboard does not add bus queries · DAC1100 V2 mapping is provisional',connecting:'Connecting to gateway …',connectingSub:'Loading gateway and measurements.',online:'Gateway online · Modbus active',paused:'Gateway online · polling paused',onlineSub:'Uptime {s} s · {n} meters · refreshes every 10 s',offline:'Connection interrupted',offlineSub:'Automatic reconnection pending · {reason}',current:'Current',stale:'Stale',unknown:'No reading yet',age:'{s} s old',provisional:'Register mapping under validation',configStatus:'Revision {rev} · {n} / {max} meters',saved:'Saved · revision {rev}',added:'Meter added · revision {rev}',deleted:'Meter removed · revision {rev}',failed:'Error: {message}',invalidName:'Name must be 1–39 UTF-8 bytes.',invalidId:'Slave ID must be between 1 and 247.',waiting:'Applying change …'}};
+Object.assign(tr.de,{netheading:'Netzwerkeinstellungen',netinfo:'DHCP oder feste IPv4-Adresse. Die MAC-Adresse bleibt unverändert. Änderungen werden im A/B-Flash gespeichert und dann angewandt.',netmode:'IP-Zuweisung',static:'Feste IP',netip:'IPv4-Adresse',netmask:'Subnetzmaske',netgw:'Gateway',netmac:'MAC-Adresse:',netcurrent:'Aktuelle IP:',netsave:'Netzwerk übernehmen',netrefresh:'Werte neu laden',netwarning:'Achtung: Eine feste IP kann die Verbindung unterbrechen. Verwende danach die neue Adresse und prüfe vorher IP-Konflikte. Notfall-Wiederherstellung via USB: net dhcp reset.',netsaved:'Netzwerk gespeichert. Neue Adresse: {url} – bitte diese Adresse öffnen.',netunchanged:'Netzwerkeinstellungen unverändert.',neterror:'Netzwerkänderung fehlgeschlagen: {reason}',netled:'LED: {state}'});
+Object.assign(tr.en,{netheading:'Network settings',netinfo:'DHCP or static IPv4. MAC address is immutable. Settings are saved in dual-bank flash before Ethernet is reconfigured.',netmode:'IP assignment',static:'Static IP',netip:'IPv4 address',netmask:'Subnet mask',netgw:'Gateway',netmac:'MAC address:',netcurrent:'Current IP:',netsave:'Apply network settings',netrefresh:'Reload values',netwarning:'Warning: A static IP may disconnect this browser. Open the new address afterwards and check for IP conflicts first. Emergency recovery via USB: net dhcp reset.',netsaved:'Network settings saved. New address: {url} – open this address.',netunchanged:'Network settings unchanged.',neterror:'Network change failed: {reason}',netled:'LED: {state}'});
 const labelMap={voltage_v:['Spannung','Voltage','V'],current_a:['Strom','Current','A'],active_power_w:['Wirkleistung','Active power','W'],apparent_power_va:['Scheinleistung','Apparent power','VA'],reactive_power_var:['Blindleistung','Reactive power','var'],frequency_hz:['Netzfrequenz','Frequency','Hz'],power_factor:['Leistungsfaktor','Power factor',''],energy_import_kwh:['Energiebezug','Energy import','kWh'],energy_export_kwh:['Energieeinspeisung','Energy export','kWh'],voltage_candidate_v:['Spannung (vorläufig)','Voltage (provisional)','V'],current_candidate_a:['Strom (ungeprüft)','Current (unverified)','A'],active_power_candidate_w:['Wirkleistung (ungeprüft)','Active power (unverified)','W'],reactive_power_candidate_var:['Blindleistung (ungeprüft)','Reactive power (unverified)','var'],apparent_power_candidate_va:['Scheinleistung (ungeprüft)','Apparent power (unverified)','VA'],power_factor_candidate:['Leistungsfaktor (ungeprüft)','Power factor (unverified)',''],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Frequency (provisional)','Hz'],energy_import_candidate_kwh:['Energiebezug (ungeprüft)','Energy import (unverified)','kWh'],energy_export_candidate_kwh:['Energieeinspeisung (ungeprüft)','Energy export (unverified)','kWh']};
 let lang='de',tab='meters',last=null,configRev=-1,modalResolve=null,working=false;
 const t=(key,values={})=>(tr[lang][key]||key).replace(/\{(\w+)\}/g,(_,k)=>values[k]===undefined?'':String(values[k]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStatus(state,main,sub){$('status').dataset.state=state;$('status-main').textContent=main;$('status-sub').textContent=sub;}
 function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(x=>{if(x.id==='api-md'&&x.dataset.loaded)return;if(x.id==='add-btn'||x.id==='modal-confirm'){x.innerHTML=iconButton(x.id==='add-btn'?'add':'delete',t(x.dataset.i18n));}else x.textContent=t(x.dataset.i18n)});configRev=-1;if(last)render(last);else setStatus('loading',t('connecting'),t('connectingSub'));}
-function switchTab(name){tab=name;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));['meters','settings','api'].forEach(x=>{$('panel-'+x).hidden=x!==name});if(name==='api')fetchDocs();}
+function switchTab(name){tab=name;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));['meters','settings','api'].forEach(x=>{$('panel-'+x).hidden=x!==name});if(name==='api')fetchDocs();if(name==='settings')loadNetwork();}
 document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>switchTab(x.dataset.tab)));
 $('language').addEventListener('change',e=>{lang=e.target.value;try{localStorage.setItem('em-lang',lang)}catch(_){}translate()});
 try{const saved=localStorage.getItem('em-lang');if(saved==='en')lang='en'}catch(_){}
@@ -1046,6 +1208,61 @@ const btn=$('add-btn'),id=$('new-slave').value,name=$('new-name').value.trim(),t
 try{validate(id,name);working=true;btn.disabled=true;$('message').textContent=t('waiting');
 const result=await postConfig(['add',id,type,name]);$('message').textContent=t('added',{rev:result.revision});$('new-name').value='';configRev=-1;await tick();
 }catch(e){$('message').textContent=t('failed',{message:e.message})}finally{working=false;btn.disabled=false}});
+let netSnapshot=null;
+function syncNetMode(){
+ const enabled=$('net-mode').value==='static';
+ ['net-ip','net-mask','net-gateway','net-dns'].forEach(id=>$(id).disabled=!enabled);
+}
+$('net-mode').addEventListener('change',syncNetMode);
+async function loadNetwork(){
+ try{
+  const c=await getJSON('/api/v1/network');
+  netSnapshot=c;
+  $('net-mode').value=c.mode;
+  $('net-mac').textContent=c.mac;
+  $('net-current').textContent=c.ip;
+  $('net-led').textContent=t('netled',{state:c.led_mode});
+  $('net-ip').value=c.ip;
+  $('net-mask').value=c.mask;
+  $('net-gateway').value=c.gateway;
+  $('net-dns').value=c.dns;
+  syncNetMode();
+ }catch(e){$('net-message').textContent=t('neterror',{reason:e.message})}
+}
+$('net-reset').addEventListener('click',()=>{$('net-message').textContent='';loadNetwork()});
+function validIp(text){
+ const a=text.split('.');
+ return a.length===4 && a.every(x=>/^(0|[1-9]\d{0,2})$/.test(x)&&Number(x)<=255);
+}
+$('net-save').addEventListener('click',async()=>{
+ const b=$('net-save'),mode=$('net-mode').value;
+ let parts=['dhcp'];
+ if(mode==='static'){
+  const ip=$('net-ip').value.trim(),mask=$('net-mask').value.trim();
+  const gw=$('net-gateway').value.trim(),dns=$('net-dns').value.trim();
+  if(![ip,mask,gw,dns].every(validIp)){
+    $('net-message').textContent=t('neterror',{reason:'IPv4-Adresse / IPv4 address'});return;
+  }
+  parts=['static',ip,mask,gw,dns];
+ }
+ // If IP changes the response must still be sent on the old connection.
+ b.disabled=true;$('net-message').textContent=t('waiting');
+ try{
+  const r=await fetch('/api/v1/network',{method:'POST',
+    headers:{'Content-Type':'text/plain; charset=UTF-8','X-Local-Config':'1'},
+    body:parts.join('\n'),cache:'no-store',signal:AbortSignal.timeout(7000)});
+  const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||('HTTP '+r.status));
+  const destination=mode==='static'?$(
+    'net-ip').value.trim():location.host;
+  $('net-message').textContent=t('netsaved',{url:'http://'+destination+'/'});
+  if(mode==='static'){
+    const a=document.createElement('a');a.href='http://'+destination+'/';a.textContent='http://'+destination+'/';a.target='_blank';a.rel='noopener';
+    $('net-message').append(' ',a);
+  }
+  // The pending restart occurs ~2 seconds after this response.
+ }catch(e){$('net-message').textContent=t('neterror',{reason:e.message})}
+ finally{b.disabled=false}
+});
 translate();tick();setInterval(tick,10000);
 </script>
 </body></html>)html";
@@ -1060,7 +1277,8 @@ static void http_service(){
   }
   if(!n){c.stop();return;}
   bool get=strncmp(req,"GET ",4)==0;
-  bool post=strncmp(req,"POST /api/v1/config ",20)==0;
+  bool post_network=strncmp(req,"POST /api/v1/network ",21)==0;
+  bool post=strncmp(req,"POST /api/v1/config ",20)==0 || post_network;
   if(post){
     // Consume a bounded number of headers. No chunked uploads.
     size_t body_len=0;unsigned header_bytes=0;bool header_end=false;
@@ -1101,7 +1319,7 @@ static void http_service(){
       if(c.available())body[bn++]=char(c.read());else delay(1);
     }
     if(bn!=body_len){http_headers(c,"application/json",405);c.println("{\"ok\":false,\"error\":\"short_body\"}");c.stop();return;}
-    const char* problem=web_update_config(body);
+    const char* problem=post_network?web_update_network(body):web_update_config(body);
     if(problem){
       c.println("HTTP/1.1 403 Forbidden");c.println("Content-Type: application/json; charset=utf-8");
       c.println("Cache-Control: no-store");c.println("Connection: close");c.println();
@@ -1117,16 +1335,31 @@ static void http_service(){
   if(strncmp(route,"/api/v1/measurements ",21)==0){http_headers(c,"application/json; charset=utf-8");json_measurements(c);}
   else if(strncmp(route,"/api/v1/config ",15)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"schema_version\":2,\"revision\":");c.print(config_revision);
+    c.print("{\"schema_version\":3,\"revision\":");c.print(config_revision);
     c.print(",\"read_only\":false,\"requires_usb_unlock\":false,\"max_devices\":");c.print(CONFIG_SLOTS);
     c.print(",\"active_count\":");c.print(active_device_count());c.print(",\"devices\":");
     json_devices_array(c);
     c.println("}");
   }
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
+  else if(strncmp(route,"/api/v1/network ",16)==0){
+    http_headers(c,"application/json; charset=utf-8");
+    c.print("{\"mode\":\"");c.print(net_settings.mode?"static":"dhcp");
+    c.print("\",\"mac\":\"");c.print(mac_text);
+    c.print("\",\"ip\":\"");c.print(Ethernet.localIP());
+    c.print("\",\"mask\":\"");c.print(Ethernet.subnetMask());
+    c.print("\",\"gateway\":\"");c.print(Ethernet.gatewayIP());
+    c.print("\",\"dns\":\"");c.print(Ethernet.dnsServerIP());
+    c.print("\",\"link\":\"");c.print((phy&1)?"up":"down");
+    c.print("\",\"connected\":");c.print(net_ok?"true":"false");
+    c.print(",\"dhcp_ok\":");c.print((!net_settings.mode&&net_ok)?"true":"false");
+    c.print(",\"config_revision\":");c.print(config_revision);
+    c.print(",\"led_mode\":\"");c.print(led_mode_name());
+    c.println("\"}");
+  }
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.1.1\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.2.3\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -1220,7 +1453,7 @@ static void poll_tick(){
           reading.value=values[f-first];reading.last_ok_ms=now;reading.valid=true;
           reading.ok_count++;reading.next_due_ms=now+field_interval_ms(f,dev.ws100);
         }
-        dev.successes++;poll_ok++;
+        dev.successes++;poll_ok++;rtu_last_good_ms=now;rtu_good_count++;
         dev.consecutive_failures=0;dev.offline_until_ms=0;
       }
     }
@@ -1229,7 +1462,7 @@ static void poll_tick(){
         Reading& reading=dev.readings[f];
         reading.error_count++;reading.next_due_ms=now+POLL_INTERVAL_MS;
       }
-      dev.failures++;poll_fail++;
+      dev.failures++;poll_fail++;rtu_last_fail_ms=now;
       if(dev.consecutive_failures<255)dev.consecutive_failures++;
       const uint32_t backoff_ms=dev.consecutive_failures>=3?60000u:dev.consecutive_failures==2?30000u:10000u;
       dev.offline_until_ms=now+backoff_ms;
@@ -1321,7 +1554,7 @@ static void set_role(Role r){
   uart_tx_wait_blocking(uart1);
   while(uart_is_readable(uart1))uart_getc(uart1);
   frame_len=0;slave_reply_len=0;slave_pending=false;
-  current_role=r;if(r!=Role::MASTER)polling_enabled=false;led_last_toggle=millis();led_on=false;digitalWrite(LED_N,HIGH);
+  current_role=r;if(r!=Role::MASTER)polling_enabled=false;led_on=false;digitalWrite(LED_N,HIGH);
   Serial.print("ROLE_SET ");Serial.println(role_name());
 }
 static void probe_drive(bool level){
@@ -1397,6 +1630,11 @@ static void command(char* cmd){
 
   if(!strcmp(cmd,"status"))status();
   else if(!strcmp(cmd,"net"))network();
+  else if(!strcmp(cmd,"net dhcp reset")){
+    char rescue[]="dhcp";
+    const char* err=web_update_network(rescue);
+    Serial.print("NET DHCP RESET ");Serial.println(err?err:"OK");
+  }
   else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
   else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Auto polling after boot; poll off|on|status, measurements, cfg list|set|save, diag, diag trace on|off, diag reset. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
   else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
@@ -1409,7 +1647,7 @@ void setup(){
   pinMode(CS_PIN,OUTPUT);digitalWrite(CS_PIN,HIGH);
   pinMode(RST_N,OUTPUT);digitalWrite(RST_N,LOW);
   Serial.begin(115200);
-  pico_get_unique_board_id(&uid);mac[0]=0x02;for(int i=1;i<6;i++)mac[i]=uid.id[i+2];
+  pico_get_unique_board_id(&uid);mac[0]=0x02;for(int i=1;i<6;i++)mac[i]=uid.id[i+2];net_mac_string();
   ram_ok=ramtest();flash_id();
   SPI.setRX(MISO_PIN);SPI.setTX(MOSI_PIN);SPI.setSCK(SCLK_PIN);SPI.begin();
   delay(20);digitalWrite(RST_N,HIGH);delay(180);spi_ok=wtest();
@@ -1418,7 +1656,7 @@ void setup(){
   uart_ok=uarttest();
   const uint8_t check[]={1,3,0,0,0,10};crc_ok=crc16(check,6)==0xcdc5;
   // Blink regardless of diagnosis result, so optical LED can be checked separately.
-  led_on=false;digitalWrite(LED_N,HIGH);led_last_toggle=millis();
+  led_on=false;digitalWrite(LED_N,HIGH);
   boot_poll_at=millis()+2000;
   config_load();
   Serial.println(marker);status();
@@ -1446,7 +1684,7 @@ void loop(){
       phy_consecutive_down=0;
       // Do not attempt DHCP on a one-off PHY-UP observation.
       if(phy_consecutive_up>=3 && !net_ok &&
-         (!net_attempted || uint32_t(millis()-last_net_attempt)>=60000))network();
+         (!net_attempted || uint32_t(millis()-last_net_attempt)>=(dhcp_attempts<3?10000u:60000u)))network();
     }else{
       phy_link_down_samples++;
       if(phy_consecutive_down<255)phy_consecutive_down++;
@@ -1458,7 +1696,11 @@ void loop(){
       }
     }
   }
-  if(net_ok){Ethernet.maintain();http_service();}
+  if(net_apply_at && int32_t(millis()-net_apply_at)>=0){
+    net_apply_at=0;net_ok=false;net_attempted=false;
+    phy_consecutive_up=3;network();
+  }
+  if(net_ok){if(!net_settings.mode)Ethernet.maintain();http_service();}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }

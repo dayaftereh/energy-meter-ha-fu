@@ -1,6 +1,6 @@
 # Energy Meter HA-FU — Local REST API
 
-Firmware: `EM-HA-FU-1.1.0` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
+Firmware: `EM-HA-FU-1.2.3` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
 
 This document is served **by the RP2040 itself** at `GET /api/v1/docs.md`. The dashboard uses the same REST endpoints. No WebSocket, MQTT, Home Assistant discovery, TLS, or account-based authentication is currently implemented.
 
@@ -10,6 +10,8 @@ This document is served **by the RP2040 itself** at `GET /api/v1/docs.md`. The d
 | --- | --- | --- |
 | GET | `/` or `/index.html` | Responsive HTML dashboard |
 | GET | `/api/v1/info` | Firmware, uptime, polling, IP |
+| GET | /api/v1/network | Network mode, MAC, IP, mask, gateway, DNS and LED status |
+| POST | /api/v1/network | Set DHCP or static IPv4 from the local LAN |
 | GET | `/api/v1/devices` | Active devices, stable slot, model, slave ID |
 | GET | `/api/v1/measurements` | Current RAM-cached readings and freshness |
 | GET | `/api/v1/config` | Current editable configuration and revision |
@@ -34,7 +36,7 @@ curl -o energy-meter-api.md http://192.168.5.200/api/v1/docs.md
 
 **GET /api/v1/measurements** returns `api_version`, `uptime_ms`, `polling`, and `devices`. Each device contains `device_id`, `slave_id` and a `fields` object. Individual field readings include `value` (number or null), `status` (`ok`, `stale`, `unknown`) and `age_ms` (integer or null); DAC1100 V2 entries also include `verification:"provisional"`. Do not interpret stale or unknown as zero.
 
-**GET /api/v1/config** returns `schema_version:2`, `revision`, `read_only:false`, `requires_usb_unlock:false`, `max_devices:32`, `active_count` and the same active `devices` array.
+**GET /api/v1/config** returns `schema_version:3`, `revision`, `read_only:false`, `requires_usb_unlock:false`, `max_devices:32`, `active_count` and the same active `devices` array.
 
 ## Modifying configuration (trusted LAN only)
 
@@ -83,8 +85,30 @@ DAC1100 V2 (candidate mapping): `voltage_candidate_v`, `current_candidate_a`, `a
 
 DAC power/energy registers and energy direction are **not yet calibrated against a known load**. Treat these values as provisional, not billing-grade.
 
+## Network settings and error LED
+
+GET /api/v1/network returns mode (dhcp or static), mac (immutable RP2040-derived address), ip, mask, gateway, dns, link, connected, dhcp_ok, config_revision and led_mode.
+
+POST /api/v1/network uses a text/plain body and the header X-Local-Config: 1. No login is implemented, so this is for a trusted local LAN only.
+
+DHCP payload:
+- dhcp
+
+Static IPv4 payload is five newline-separated lines: static, IPv4 address, subnet mask, gateway and DNS address. Example:
+1. static
+2. 192.168.5.201
+3. 255.255.248.0
+4. 192.168.2.1
+5. 192.168.2.1
+
+The five lines above must be sent without numbered prefixes. IPv4 octets, contiguous mask, subnet membership and network/broadcast address are checked. IP conflicts are NOT detected; reserve the chosen address on the LAN. The device saves network settings in dual-bank flash and applies them two seconds after the HTTP reply. Open the new device URL after changing its IP address.
+
+Emergency recovery through USB: the serial command net dhcp reset saves DHCP and restores network access. No unlock code.
+
+Active-low ERROR LED D26/GP19 signals healthy with one brief 100ms pulse every three seconds, network warnings with two pulses, recent Modbus errors with three pulses and no Modbus readings for 60 seconds with a rapid flash. Diagnostic status: LED_MODE in the USB status output and led_mode in the network API.
+
 ## Operation and limitations
 
 Modbus RTU: 9600 baud, 8N1; read-only field polling by the RP2040, nominal cadence ~10 seconds. With 32 active meters, actual refresh can exceed 10 seconds. Offline devices are backed off. Cached readings are served over HTTP. Network IP is obtained through DHCP. Configuration persists in two alternating CRC32-validated 4-KiB flash banks; a simulated interrupted write recovered correctly, but real power removal during write remains untested.
 
-This document describes the deployed functionality as of firmware 1.1.0. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
+This document describes the deployed functionality as of firmware 1.2.3. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
