@@ -25,19 +25,23 @@ input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;wid
 <body>
 <header><div class="eyebrow">RP2040 · RS485 / Modbus RTU</div>
 <h1>Energy Meter HA-FU</h1>
-<p>Vier Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
+<p>Konfigurierbare Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
 <p class="info" id="status">Verbindung wird aufgebaut …</p></header>
 <main><h2>Aktuelle Messwerte</h2><div id="meters" class="grid"></div>
-<section class="card" id="configuration"><h2>Geräte konfigurieren</h2>
-<p>Namen, Modbus-Adresse und Zählertyp ändern. Die Adresse am Zähler selbst bleibt unverändert. Änderungen werden im RP2040-Flash gespeichert.</p>
-<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Slave-ID</th><th>Zählertyp</th><th>Aktion</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
+<section class="card" id="configuration"><h2>Geräteverwaltung</h2>
+<p>Zähler jederzeit lokal hinzufügen, bearbeiten oder entfernen. Die Busadresse des physischen Zählers wird dabei nicht geändert. Die Änderungen werden direkt im RP2040-Flash gespeichert.</p>
+<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Modbus-ID</th><th>Gerätetyp</th><th>Aktionen</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
 <p class="sub" id="cfg-info">Konfiguration wird geladen …</p>
-<div class="info"><h3>Schreibfreigabe</h3>
-<p>Auf dem LLO Desktop Agent in der USB-Konsole <code>cfg web unlock</code> eingeben. Den angezeigten 16-stelligen Einmalcode hier einsetzen. Er gilt nur einmal und maximal 120 Sekunden.</p>
-<label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
-<p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
-<p id="message" aria-live="polite"></p></div>
-<small>Derzeit maximal vier Geräte. DAC1100 V3: alle neun Felder lesbar, Last- und Displayabgleich noch offen. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+<h3>Weiteren Zähler hinzufügen</h3>
+<div class="info" id="add-device">
+<label>Name <input id="new-name" class="name" maxlength="39" placeholder="z. B. Küche"></label>
+<label>Slave-ID <input id="new-slave" class="slave" type="number" min="1" max="247" value="5"></label>
+<label>Typ <select id="new-type"><option value="ws">B+G WS100-1943</option><option value="dac">DAC1100 V2 (Registerprüfung offen)</option></select></label>
+<button id="add-btn">Zähler hinzufügen</button>
+</div>
+<p class="warn">Nur für ein vertrauenswürdiges lokales Netzwerk: Konfigurationsänderungen sind bewusst ohne Anmeldung möglich. Keine Portfreigabe zum Internet verwenden.</p>
+<p id="message" aria-live="polite"></p>
+<small>Bis zu 32 Zähler. Bei vielen Teilnehmern werden die effektiven Aktualisierungsintervalle durch die begrenzte Modbus-Geschwindigkeit länger. Das Speichern ist noch nicht gegen plötzlichen Stromausfall abgesichert.</small>
 </section></main>
 <footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
@@ -77,14 +81,26 @@ function renderMeters(dev,dat){
 }
 function renderSettings(cfg){
  settingsRevision=cfg.revision;settingsInitialized=true;
- document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Slots';
- document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr data-slot="'+(i+1)+'">'+
-  '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
-  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
+ document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Zählern';
+ document.getElementById('cfg-rows').innerHTML=cfg.devices.map(d=>'<tr data-slot="'+d.slot+'">'+
+  '<td>'+d.slot+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name"></td>'+
+  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'" aria-label="Modbus-Adresse"></td>'+
   '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
-  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V3 (vorläufig)</option></select></td>'+
-  '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2</option></select></td>'+
+  '<td><button class="save" data-slot="'+d.slot+'">Speichern</button> <button class="delete" data-slot="'+d.slot+'">Löschen</button></td></tr>').join('');
 }
+async function postConfig(lines){
+ const r=await fetch('/api/v1/config',{method:'POST',
+  headers:{'Content-Type':'text/plain; charset=UTF-8','X-Local-Config':'1'},
+  body:lines.join('\n'),cache:'no-store'});
+ const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
+ return data;
+}
+function validate(id,name){
+ if(!name||new TextEncoder().encode(name).length>=40)throw Error('Name: 1–39 UTF-8-Bytes erlaubt.');
+ if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247)throw Error('Slave-ID muss zwischen 1 und 247 liegen.');
+}
+
 async function tick(){
  try{
   const [dev,dat,cfg]=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);
@@ -94,22 +110,36 @@ async function tick(){
  }catch(e){document.getElementById('status').textContent='Verbindung gestört: '+e.message;}
 }
 document.getElementById('cfg-rows').addEventListener('click',async e=>{
- const btn=e.target.closest('button.save');if(!btn)return;
- const row=btn.closest('tr'),slot=btn.dataset.slot,pin=document.getElementById('pin'),msg=document.getElementById('message');
+ const btn=e.target.closest('button');if(!btn)return;
+ const row=btn.closest('tr'),slot=btn.dataset.slot,msg=document.getElementById('message');
  const id=row.querySelector('input.slave').value,name=row.querySelector('input.name').value.trim(),type=row.querySelector('select.type').value;
- if(!/^[A-Fa-f0-9]{16}$/.test(pin.value)){msg.textContent='Bitte zuerst einen gültigen USB-Einmalcode eingeben.';return;}
- if(!name||new TextEncoder().encode(name).length>=40){msg.textContent='Anzeigename muss 1 bis 39 UTF-8-Bytes lang sein.';return;}
- if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247){msg.textContent='Slave-ID muss zwischen 1 und 247 liegen.';return;}
- btn.disabled=true;msg.textContent='Speichere die Gerätekonfiguration …';
+ let lines;
  try{
-  const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8'},
-     body:[pin.value.toUpperCase(),slot,id,type,name].join('\n'),cache:'no-store'});
-  const data=await r.json();pin.value='';
-  if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
-  msg.textContent='Gespeichert im RP2040-Flash · Revision '+data.revision;
+  if(btn.classList.contains('delete')){
+   if(!confirm('Zähler '+name+' (Slave '+id+') wirklich entfernen?'))return;
+   lines=['delete',slot];
+  }else if(btn.classList.contains('save')){validate(id,name);lines=['update',slot,id,type,name];}
+  else return;
+  btn.disabled=true;msg.textContent='Speichere …';
+  const data=await postConfig(lines);
+  msg.textContent='Im RP2040 gespeichert · Revision '+data.revision;
   renderSettings(await getJSON('/api/v1/config'));await tick();
- }catch(err){msg.textContent='Speichern nicht möglich: '+err.message;}
+ }catch(err){msg.textContent='Aktion fehlgeschlagen: '+err.message;}
  finally{btn.disabled=false;}
 });
+document.getElementById('add-btn').addEventListener('click',async()=>{
+ const btn=document.getElementById('add-btn'),msg=document.getElementById('message');
+ const id=document.getElementById('new-slave').value,name=document.getElementById('new-name').value.trim();
+ const type=document.getElementById('new-type').value;
+ try{
+  validate(id,name);btn.disabled=true;msg.textContent='Füge Zähler hinzu …';
+  const data=await postConfig(['add',id,type,name]);
+  msg.textContent='Zähler hinzugefügt · Revision '+data.revision;
+  document.getElementById('new-name').value='';
+  renderSettings(await getJSON('/api/v1/config'));await tick();
+ }catch(err){msg.textContent='Hinzufügen fehlgeschlagen: '+err.message;}
+ finally{btn.disabled=false;}
+});
+
 tick();setInterval(tick,10000);
 </script></body></html>

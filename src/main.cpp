@@ -21,7 +21,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.8.0";
+static const char* marker="EM-HA-FU-0.9.2";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -287,24 +287,30 @@ struct Reading {
   uint32_t error_count=0;
   bool valid=false;
 };
+// Devices occupy stable slots. slave_id == 0 means vacant (not polled).
+static constexpr unsigned CONFIG_SLOTS=32;
 struct DeviceCache {
-  uint8_t id;
-  bool ws100;
-  char name[40];
+  uint8_t id=0;
+  bool ws100=true;
+  char name[40]={0};
   Reading readings[9];
   uint32_t failures=0;
   uint32_t successes=0;
+  uint32_t consecutive_failures=0;
+  uint32_t offline_until_ms=0;
 };
-static DeviceCache devices[4]={{1,true,"WS100-1"},{2,true,"WS100-2"},{3,false,"DAC-3"},{4,false,"DAC-4"}};
+static DeviceCache devices[CONFIG_SLOTS]={{1,true,"WS100-1"},{2,true,"WS100-2"},{3,false,"DAC-3"},{4,false,"DAC-4"}};
 static bool polling_enabled=false;
+static uint32_t next_poll_at=0;
+static unsigned scheduler_cursor=0;
+static constexpr uint32_t RTU_MIN_REQUEST_GAP_MS=150;
 
-// G5 interim serial-only configuration: four physical meter slots, EEPROM-backed
-// and validated at boot. Not yet a crash-safe A/B flash format. Network API is
-// deliberately READ-ONLY until authentication and atomic storage are implemented.
-static constexpr uint32_t CONFIG_MAGIC=0x46554148u; // "HAUF"
-static constexpr uint16_t CONFIG_SCHEMA=1;
-static constexpr unsigned CONFIG_SLOTS=4;
-struct SavedDevice { uint8_t slave;uint8_t type;char name[40]; };
+// Migrate the four-device schema v1 in-place, preserving revision and names.
+// v2 fits in a single 4096-byte emulated EEPROM sector, with CRC32.
+// This sector is NOT power-cut atomic; do not claim dual-bank guarantees.
+static constexpr uint32_t CONFIG_MAGIC=0x46554148u;
+static constexpr uint16_t CONFIG_SCHEMA=2;
+struct SavedDevice {uint8_t slave;uint8_t type;char name[40];};
 struct SavedConfig {
   uint32_t magic;
   uint16_t schema;
@@ -313,6 +319,12 @@ struct SavedConfig {
   SavedDevice entries[CONFIG_SLOTS];
   uint32_t crc32;
 };
+struct SavedLegacyConfig {
+  uint32_t magic;uint16_t schema;uint16_t count;uint32_t revision;
+  SavedDevice entries[4];
+  uint32_t crc32;
+};
+static_assert(sizeof(SavedConfig)<4096,"EEPROM capacity exceeded");
 static uint32_t config_revision=0;
 static bool config_dirty=false;
 static uint32_t cfg_crc(const uint8_t* data,size_t n){
@@ -320,69 +332,72 @@ static uint32_t cfg_crc(const uint8_t* data,size_t n){
   for(size_t i=0;i<n;i++){crc^=data[i];for(int j=0;j<8;j++)crc=(crc>>1)^(crc&1?0xEDB88320u:0);}
   return ~crc;
 }
-static bool config_valid(const SavedConfig& c){
-  if(c.magic!=CONFIG_MAGIC||c.schema!=CONFIG_SCHEMA||c.count!=CONFIG_SLOTS)return false;
-  if(cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32))!=c.crc32)return false;
-  for(unsigned i=0;i<CONFIG_SLOTS;i++){
-    if(c.entries[i].slave<1||c.entries[i].slave>247||c.entries[i].type>1)return false;
-    if(!memchr(c.entries[i].name,0,sizeof(c.entries[i].name)))return false;
-    for(unsigned j=0;j<i;j++)if(c.entries[i].slave==c.entries[j].slave)return false;
+static bool saved_entries_valid(const SavedDevice* a,unsigned n){
+  for(unsigned i=0;i<n;i++){
+    uint8_t id=a[i].slave;
+    if(a[i].type>1 || !memchr(a[i].name,0,sizeof(a[i].name)))return false;
+    if(id==0)continue;
+    if(id>247 || !a[i].name[0])return false;
+    for(unsigned j=0;j<i;j++)if(a[j].slave==id)return false;
   }
   return true;
 }
+static bool config_valid(const SavedConfig& c){
+  return c.magic==CONFIG_MAGIC && c.schema==CONFIG_SCHEMA && c.count==CONFIG_SLOTS &&
+         cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32))==c.crc32 &&
+         saved_entries_valid(c.entries,CONFIG_SLOTS);
+}
+static bool legacy_valid(const SavedLegacyConfig& c){
+  return c.magic==CONFIG_MAGIC && c.schema==1 && c.count==4 &&
+         cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedLegacyConfig,crc32))==c.crc32 &&
+         saved_entries_valid(c.entries,4);
+}
 static void config_load(){
   EEPROM.begin(4096);
-  SavedConfig c={};
-  EEPROM.get(0,c);
-  if(!config_valid(c)){Serial.println("CFG DEFAULTS");return;}
-  for(unsigned i=0;i<CONFIG_SLOTS;i++){
-    devices[i].id=c.entries[i].slave;
-    devices[i].ws100=c.entries[i].type==0;
-    memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
-    for(auto& reading:devices[i].readings)reading=Reading();
-    devices[i].successes=devices[i].failures=0;
+  SavedConfig c={};EEPROM.get(0,c);
+  if(config_valid(c)){
+    for(unsigned i=0;i<CONFIG_SLOTS;i++){
+      devices[i].id=c.entries[i].slave;
+      devices[i].ws100=c.entries[i].type==0;
+      memcpy(devices[i].name,c.entries[i].name,sizeof(devices[i].name));
+      for(auto& reading:devices[i].readings)reading=Reading();
+    }
+    config_revision=c.revision;config_dirty=false;
+    Serial.print("CFG V2 LOADED rev=");Serial.println(config_revision);
+    return;
   }
-  config_revision=c.revision;
-  Serial.print("CFG LOADED rev=");Serial.println(config_revision);
+  SavedLegacyConfig old={};EEPROM.get(0,old);
+  if(legacy_valid(old)){
+    for(unsigned i=0;i<4;i++){
+      devices[i].id=old.entries[i].slave;
+      devices[i].ws100=old.entries[i].type==0;
+      memcpy(devices[i].name,old.entries[i].name,sizeof(devices[i].name));
+    }
+    config_revision=old.revision;config_dirty=true; // migrate only on explicit save
+    Serial.print("CFG V1 MIGRATED RAM rev=");Serial.println(config_revision);
+    return;
+  }
+  Serial.println("CFG DEFAULTS - no valid stored config");
+}
+static unsigned active_device_count(){
+  unsigned n=0;for(unsigned i=0;i<CONFIG_SLOTS;i++)if(devices[i].id)n++;
+  return n;
 }
 static void config_list(){
   Serial.print("CFG revision=");Serial.print(config_revision);
+  Serial.print(" active=");Serial.print(active_device_count());
+  Serial.print(" max=");Serial.print(CONFIG_SLOTS);
   Serial.print(" dirty=");Serial.println(config_dirty?1:0);
-  for(unsigned i=0;i<CONFIG_SLOTS;i++){
+  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(devices[i].id){
     Serial.print("CFG slot=");Serial.print(i+1);
     Serial.print(" slave=");Serial.print(devices[i].id);
     Serial.print(" type=");Serial.print(devices[i].ws100?"ws":"dac");
     Serial.print(" name=");Serial.println(devices[i].name);
   }
 }
-static void config_set(char* input){
-  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return;}
-  unsigned slot=0,slave=0;char type[8]={0},name[40]={0};
-  if(sscanf(input,"cfg set %u %u %7s %39[^\r\n]",&slot,&slave,type,name)!=4 ||
-     slot<1||slot>CONFIG_SLOTS||slave<1||slave>247){
-    Serial.println("ERR CFG_USAGE cfg set <slot1..4> <slave1..247> <ws|dac> <name>");return;
-  }
-  bool ws=strcmp(type,"ws")==0;
-  if(!ws&&strcmp(type,"dac")){Serial.println("ERR CFG_TYPE");return;}
-  size_t len=strlen(name);
-  if(!len || len>=sizeof(devices[0].name)){Serial.println("ERR CFG_NAME_LEN");return;}
-  for(unsigned k=0;k<len;k++)if(!isalnum((unsigned char)name[k])&&name[k]!=' '&&name[k]!='_'&&name[k]!='-'&&name[k]!='.'){
-    Serial.println("ERR CFG_NAME_ASCII");return;
-  }
-  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=slot-1&&devices[i].id==slave){
-    Serial.println("ERR CFG_DUPLICATE_SLAVE");return;
-  }
-  DeviceCache& dev=devices[slot-1];
-  dev.id=uint8_t(slave);dev.ws100=ws;
-  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,len);
-  for(auto& reading:dev.readings)reading=Reading();
-  dev.successes=dev.failures=0;
-  config_dirty=true;
-  Serial.println("CFG UPDATED RAM_ONLY");
-}
 static bool config_save(){
   if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return false;}
-  if(!config_dirty&&config_revision){Serial.println("CFG UNCHANGED");return true;}
+  if(!config_dirty){Serial.println("CFG UNCHANGED");return true;}
   SavedConfig c={};
   c.magic=CONFIG_MAGIC;c.schema=CONFIG_SCHEMA;c.count=CONFIG_SLOTS;c.revision=config_revision+1;
   for(unsigned i=0;i<CONFIG_SLOTS;i++){
@@ -399,21 +414,23 @@ static bool config_save(){
   Serial.print("CFG SAVED rev=");Serial.println(config_revision);
   return true;
 }
-
-
-// Configuration changes require one-time 64-bit unlock code physically obtained
-// via the RP2040 USB serial port. No password is served by HTTP and no permanent
-// LAN admin password is stored. Plain HTTP is only appropriate on trusted LANs.
-static char web_pin[17]={0};
-static uint32_t web_pin_expires=0;
-static uint8_t web_pin_failures=0;
-static void web_unlock(){
-  uint32_t a=get_rand_32(),b=get_rand_32();
-  snprintf(web_pin,sizeof(web_pin),"%08lX%08lX",(unsigned long)a,(unsigned long)b);
-  web_pin_expires=millis()+120000;
-  web_pin_failures=0;
-  Serial.print("WEB_CONFIG_CODE ");Serial.print(web_pin);
-  Serial.println(" (single use, 120s; HTTP is not encrypted)");
+static void config_set(char* input){
+  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return;}
+  unsigned slot=0,slave=0;char type[8]={0},name[40]={0};
+  if(sscanf(input,"cfg set %u %u %7s %39[^\r\n]",&slot,&slave,type,name)!=4 ||
+     slot<1||slot>CONFIG_SLOTS||slave<1||slave>247){
+    Serial.println("ERR CFG_USAGE cfg set <slot1..32> <slave1..247> <ws|dac> <name>");return;
+  }
+  bool ws=strcmp(type,"ws")==0;
+  if(!ws&&strcmp(type,"dac")){Serial.println("ERR CFG_TYPE");return;}
+  size_t len=strlen(name);
+  if(!len||len>=40){Serial.println("ERR CFG_NAME_LEN");return;}
+  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=slot-1&&devices[i].id==slave){Serial.println("ERR CFG_DUPLICATE_SLAVE");return;}
+  DeviceCache& dev=devices[slot-1];
+  if(dev.id!=slave||dev.ws100!=ws){for(auto& r:dev.readings)r=Reading();dev.failures=dev.successes=0;}
+  dev.id=uint8_t(slave);dev.ws100=ws;
+  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,len);
+  config_dirty=true;Serial.println("CFG UPDATED RAM_ONLY");
 }
 static bool utf8_name_valid(const char* name){
   const unsigned char* p=(const unsigned char*)name;
@@ -433,59 +450,70 @@ static bool utf8_name_valid(const char* name){
   }
   return true;
 }
+
+// LAN-local configuration endpoint. No USB token, by user request. A custom
+// header and same-Origin check in HTTP service mitigate browser CSRF, but
+// **do not authenticate** other LAN users. Keep on a trusted LAN only.
 static const char* web_update_config(char* body){
-  char* pin=body;
-  char* slot_s=strchr(pin,'\n');if(!slot_s)return "format";
-  *slot_s++=0;
-  char* slave_s=strchr(slot_s,'\n');if(!slave_s)return "format";
-  *slave_s++=0;
-  char* type=strchr(slave_s,'\n');if(!type)return "format";
-  *type++=0;
-  char* name=strchr(type,'\n');if(!name)return "format";
-  *name++=0;
-  if(!web_pin[0] || int32_t(millis()-web_pin_expires)>=0 || web_pin_failures>=5)return "locked";
-  // Compare entire 16-hex-character code in constant time.
-  unsigned diff=strlen(pin)^16u;
-  for(unsigned i=0;i<16;i++)diff|=((unsigned char)pin[i < strlen(pin)?i:strlen(pin)]^(unsigned char)web_pin[i]);
-  if(diff){
-    if(++web_pin_failures>=5)web_pin[0]=0;
-    return "code";
-  }
-  char* end=nullptr;
-  unsigned long sl=strtoul(slot_s,&end,10);if(!end||*end||sl<1||sl>CONFIG_SLOTS)return "slot";
-  unsigned long id=strtoul(slave_s,&end,10);if(!end||*end||id<1||id>247)return "slave";
-  bool ws=strcmp(type,"ws")==0;
-  if(!ws&&strcmp(type,"dac"))return "type";
+  char* action=body;
+  char* cur=strchr(action,'\n');if(cur)*cur++=0;
+  if(!cur)return "format";
+  unsigned slot=CONFIG_SLOTS;
+  unsigned id=0;bool ws=true;char* name=nullptr;
+  if(!strcmp(action,"add")){
+    for(slot=0;slot<CONFIG_SLOTS;slot++)if(!devices[slot].id)break;
+    if(slot==CONFIG_SLOTS)return "full";
+  }else if(!strcmp(action,"update")||!strcmp(action,"delete")){
+    char* endline=strchr(cur,'\n');
+    if(endline)*endline=0;
+    char* end=nullptr;unsigned long v=strtoul(cur,&end,10);
+    if(!end||*end||v<1||v>CONFIG_SLOTS)return "slot";
+    slot=v-1;
+    if(!devices[slot].id)return "not_found";
+    if(!strcmp(action,"delete")){
+      DeviceCache previous=devices[slot];
+      bool old_dirty=config_dirty,was_polling=polling_enabled;
+      polling_enabled=false;devices[slot]=DeviceCache();
+      config_dirty=true;
+      bool ok=config_save();
+      if(!ok){devices[slot]=previous;config_dirty=old_dirty;}
+      else {scheduler_cursor=0;next_poll_at=millis()+RTU_MIN_REQUEST_GAP_MS;}
+      polling_enabled=was_polling;
+      return ok?nullptr:"flash";
+    }
+    if(!endline)return "format";
+    cur=endline+1;
+  }else return "operation";
+  // add: "add\n<slave>\n<type>\n<name>"
+  // update: "update\n<slot>\n<slave>\n<type>\n<name>"
+  char* sep=strchr(cur,'\n');if(!sep)return "format";*sep=0;
+  char* end=nullptr;unsigned long n=strtoul(cur,&end,10);
+  if(!end||*end||n<1||n>247)return "slave";
+  id=(unsigned)n;
+  cur=sep+1;sep=strchr(cur,'\n');if(!sep)return "format";*sep=0;
+  if(!strcmp(cur,"ws"))ws=true;
+  else if(!strcmp(cur,"dac"))ws=false;
+  else return "type";
+  name=sep+1;
   if(!utf8_name_valid(name))return "name";
-  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=sl-1 && devices[i].id==id)return "duplicate";
-  DeviceCache& dev=devices[sl-1];
-  uint8_t old_id=dev.id;bool old_ws=dev.ws100;char old_name[40]={0};
-  memcpy(old_name,dev.name,sizeof(old_name));
-  bool was_polling=polling_enabled;
-  polling_enabled=false; // quiesce bus and protect flash write
-  dev.id=uint8_t(id);dev.ws100=ws;
-  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,strlen(name));
-  config_dirty=true;
-  bool saved=config_save();
-  if(!saved){
-    dev.id=old_id;dev.ws100=old_ws;memcpy(dev.name,old_name,sizeof(old_name));
-    config_dirty=false;
-    polling_enabled=was_polling;
-    return "flash";
-  }
-  // Changing a display name must not invalidate previously sampled values.
-  if(old_id!=dev.id || old_ws!=dev.ws100){
+  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=slot&&devices[i].id==id)return "duplicate";
+  DeviceCache previous=devices[slot];
+  bool old_dirty=config_dirty,was_polling=polling_enabled;
+  polling_enabled=false;
+  DeviceCache& dev=devices[slot];
+  if(dev.id!=id||dev.ws100!=ws){
     for(auto& reading:dev.readings)reading=Reading();
     dev.successes=dev.failures=0;
   }
+  dev.id=uint8_t(id);dev.ws100=ws;
+  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,strlen(name));
+  config_dirty=true;
+  bool ok=config_save();
+  if(!ok){dev=previous;config_dirty=old_dirty;}
+  else {scheduler_cursor=0;next_poll_at=millis()+RTU_MIN_REQUEST_GAP_MS;}
   polling_enabled=was_polling;
-  web_pin[0]=0;web_pin_expires=0;
-  return nullptr;
+  return ok?nullptr:"flash";
 }
-
-// DAC1100 V3 experimental field map: FC04, big-endian IEEE754 FLOAT32.
-// Live validated on IDs3+4 without load. Voltage and frequency agree with
-// mains; current, power, PF and energy require known-load and display comparison.
 static constexpr meters::Field dac_candidates[9]={
   {"voltage_candidate_v",0x0000,2,1.0,meters::Kind::FLOAT32},
   {"current_candidate_a",0x0006,2,1.0,meters::Kind::FLOAT32},
@@ -499,26 +527,24 @@ static constexpr meters::Field dac_candidates[9]={
 };
 static constexpr unsigned DAC_FIELD_COUNT=sizeof(dac_candidates)/sizeof(dac_candidates[0]);
 
-static uint32_t next_poll_at=0;
 static uint32_t boot_poll_at=0;
-static unsigned scheduler_cursor=0;
 static uint32_t poll_ok=0,poll_fail=0;
 // Conservative default: every grouped register set is refreshed at most once
 // per 10 s; a separate 150 ms minimum gap separates complete RTU requests.
 // No browser/API query can trigger a read; no retry storm on missing slaves.
 static constexpr uint32_t POLL_INTERVAL_MS=10000;
-static constexpr uint32_t RTU_MIN_REQUEST_GAP_MS=150;
 static uint32_t field_interval_ms(unsigned,bool){return POLL_INTERVAL_MS;}
 
 static void print_measurements(){
   Serial.print("POLL enabled=");Serial.print(polling_enabled?1:0);
   Serial.print(" ok=");Serial.print(poll_ok);
   Serial.print(" failed=");Serial.println(poll_fail);
-  for(unsigned d=0;d<4;d++){
+  for(unsigned d=0;d<CONFIG_SLOTS;d++){
     const DeviceCache& dev=devices[d];
+    if(!dev.id)continue;
     unsigned count=dev.ws100?9:DAC_FIELD_COUNT;
     Serial.print("DEVICE id=");Serial.print(dev.id);
-    Serial.print(" type=");Serial.print(dev.ws100?"ws100_1943":"dac1100_v3_candidate");
+    Serial.print(" type=");Serial.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
     Serial.print(" success=");Serial.print(dev.successes);
     Serial.print(" errors=");Serial.println(dev.failures);
     for(unsigned i=0;i<count;i++){
@@ -556,15 +582,18 @@ static const char* json_status(const Reading& v,unsigned f,bool ws){
   return uint32_t(millis()-v.last_ok_ms)>2*field_interval_ms(f,ws)?"stale":"ok";
 }
 static void json_devices_array(EthernetClient& c){
-  c.print("[");
-  for(unsigned d=0;d<4;d++){
-    if(d)c.print(',');
-    const DeviceCache& dev=devices[d];
-    c.print("{\"device_id\":\"m00");c.print(d+1);
-    c.print("\",\"slave_id\":");c.print(dev.id);
+  c.print("[");bool first=true;
+  for(unsigned d=0;d<CONFIG_SLOTS;d++){
+    const DeviceCache& dev=devices[d];if(!dev.id)continue;
+    if(!first)c.print(',');
+    first=false;
+    c.print("{\"device_id\":\"m");c.print(d+1);
+    c.print("\",\"slot\":");c.print(d+1);
+    c.print(",\"slave_id\":");c.print(dev.id);
     c.print(",\"name\":\"");c.print(dev.name);
-    c.print("\",\"driver_type\":\"");c.print(dev.ws100?"ws100_1943":"dac1100_v3_candidate");
+    c.print("\",\"driver_type\":\"");c.print(dev.ws100?"ws100_1943":"dac1100_v2_candidate");
     c.print("\",\"enabled\":true}");
+    c.flush(); // keep each device below W5500 TX FIFO size
   }
   c.print("]");
 }
@@ -577,11 +606,15 @@ static void json_measurements(EthernetClient& c){
   c.print("{\"api_version\":1,\"uptime_ms\":");c.print(millis());
   c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
   c.print(",\"devices\":[");
-  for(unsigned d=0;d<4;d++){
-    if(d)c.print(',');
+  bool first=true;
+  for(unsigned d=0;d<CONFIG_SLOTS;d++){
     const DeviceCache& dev=devices[d];
+    if(!dev.id)continue;
+    if(!first)c.print(',');
+    first=false;
+    if(!dev.id)continue;
     unsigned count=dev.ws100?9:DAC_FIELD_COUNT;
-    c.print("{\"device_id\":\"m00");c.print(d+1);
+    c.print("{\"device_id\":\"m");c.print(d+1);
     c.print("\",\"slave_id\":");c.print(dev.id);
     c.print(",\"fields\":{");
     for(unsigned i=0;i<count;i++){
@@ -596,7 +629,7 @@ static void json_measurements(EthernetClient& c){
       if(v.valid)c.print(uint32_t(millis()-v.last_ok_ms));else c.print("null");
       c.print("}");
     }
-    c.print("}}");
+    c.print("}}");c.flush();
   }
   c.println("]}");
 }
@@ -627,19 +660,23 @@ input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;wid
 <body>
 <header><div class="eyebrow">RP2040 · RS485 / Modbus RTU</div>
 <h1>Energy Meter HA-FU</h1>
-<p>Vier Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
+<p>Konfigurierbare Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
 <p class="info" id="status">Verbindung wird aufgebaut …</p></header>
 <main><h2>Aktuelle Messwerte</h2><div id="meters" class="grid"></div>
-<section class="card" id="configuration"><h2>Geräte konfigurieren</h2>
-<p>Namen, Modbus-Adresse und Zählertyp ändern. Die Adresse am Zähler selbst bleibt unverändert. Änderungen werden im RP2040-Flash gespeichert.</p>
-<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Slave-ID</th><th>Zählertyp</th><th>Aktion</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
+<section class="card" id="configuration"><h2>Geräteverwaltung</h2>
+<p>Zähler jederzeit lokal hinzufügen, bearbeiten oder entfernen. Die Busadresse des physischen Zählers wird dabei nicht geändert. Die Änderungen werden direkt im RP2040-Flash gespeichert.</p>
+<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Modbus-ID</th><th>Gerätetyp</th><th>Aktionen</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
 <p class="sub" id="cfg-info">Konfiguration wird geladen …</p>
-<div class="info"><h3>Schreibfreigabe</h3>
-<p>Auf dem LLO Desktop Agent in der USB-Konsole <code>cfg web unlock</code> eingeben. Den angezeigten 16-stelligen Einmalcode hier einsetzen. Er gilt nur einmal und maximal 120 Sekunden.</p>
-<label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
-<p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
-<p id="message" aria-live="polite"></p></div>
-<small>Derzeit maximal vier Geräte. DAC1100 V3: alle neun Felder lesbar, Last- und Displayabgleich noch offen. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+<h3>Weiteren Zähler hinzufügen</h3>
+<div class="info" id="add-device">
+<label>Name <input id="new-name" class="name" maxlength="39" placeholder="z. B. Küche"></label>
+<label>Slave-ID <input id="new-slave" class="slave" type="number" min="1" max="247" value="5"></label>
+<label>Typ <select id="new-type"><option value="ws">B+G WS100-1943</option><option value="dac">DAC1100 V2 (Registerprüfung offen)</option></select></label>
+<button id="add-btn">Zähler hinzufügen</button>
+</div>
+<p class="warn">Nur für ein vertrauenswürdiges lokales Netzwerk: Konfigurationsänderungen sind bewusst ohne Anmeldung möglich. Keine Portfreigabe zum Internet verwenden.</p>
+<p id="message" aria-live="polite"></p>
+<small>Bis zu 32 Zähler. Bei vielen Teilnehmern werden die effektiven Aktualisierungsintervalle durch die begrenzte Modbus-Geschwindigkeit länger. Das Speichern ist noch nicht gegen plötzlichen Stromausfall abgesichert.</small>
 </section></main>
 <footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
@@ -679,14 +716,26 @@ function renderMeters(dev,dat){
 }
 function renderSettings(cfg){
  settingsRevision=cfg.revision;settingsInitialized=true;
- document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Slots';
- document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr data-slot="'+(i+1)+'">'+
-  '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
-  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
+ document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Zählern';
+ document.getElementById('cfg-rows').innerHTML=cfg.devices.map(d=>'<tr data-slot="'+d.slot+'">'+
+  '<td>'+d.slot+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name"></td>'+
+  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'" aria-label="Modbus-Adresse"></td>'+
   '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
-  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V3 (vorläufig)</option></select></td>'+
-  '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2</option></select></td>'+
+  '<td><button class="save" data-slot="'+d.slot+'">Speichern</button> <button class="delete" data-slot="'+d.slot+'">Löschen</button></td></tr>').join('');
 }
+async function postConfig(lines){
+ const r=await fetch('/api/v1/config',{method:'POST',
+  headers:{'Content-Type':'text/plain; charset=UTF-8','X-Local-Config':'1'},
+  body:lines.join('\n'),cache:'no-store'});
+ const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
+ return data;
+}
+function validate(id,name){
+ if(!name||new TextEncoder().encode(name).length>=40)throw Error('Name: 1–39 UTF-8-Bytes erlaubt.');
+ if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247)throw Error('Slave-ID muss zwischen 1 und 247 liegen.');
+}
+
 async function tick(){
  try{
   const [dev,dat,cfg]=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);
@@ -696,23 +745,37 @@ async function tick(){
  }catch(e){document.getElementById('status').textContent='Verbindung gestört: '+e.message;}
 }
 document.getElementById('cfg-rows').addEventListener('click',async e=>{
- const btn=e.target.closest('button.save');if(!btn)return;
- const row=btn.closest('tr'),slot=btn.dataset.slot,pin=document.getElementById('pin'),msg=document.getElementById('message');
+ const btn=e.target.closest('button');if(!btn)return;
+ const row=btn.closest('tr'),slot=btn.dataset.slot,msg=document.getElementById('message');
  const id=row.querySelector('input.slave').value,name=row.querySelector('input.name').value.trim(),type=row.querySelector('select.type').value;
- if(!/^[A-Fa-f0-9]{16}$/.test(pin.value)){msg.textContent='Bitte zuerst einen gültigen USB-Einmalcode eingeben.';return;}
- if(!name||new TextEncoder().encode(name).length>=40){msg.textContent='Anzeigename muss 1 bis 39 UTF-8-Bytes lang sein.';return;}
- if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247){msg.textContent='Slave-ID muss zwischen 1 und 247 liegen.';return;}
- btn.disabled=true;msg.textContent='Speichere die Gerätekonfiguration …';
+ let lines;
  try{
-  const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8'},
-     body:[pin.value.toUpperCase(),slot,id,type,name].join('\n'),cache:'no-store'});
-  const data=await r.json();pin.value='';
-  if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
-  msg.textContent='Gespeichert im RP2040-Flash · Revision '+data.revision;
+  if(btn.classList.contains('delete')){
+   if(!confirm('Zähler '+name+' (Slave '+id+') wirklich entfernen?'))return;
+   lines=['delete',slot];
+  }else if(btn.classList.contains('save')){validate(id,name);lines=['update',slot,id,type,name];}
+  else return;
+  btn.disabled=true;msg.textContent='Speichere …';
+  const data=await postConfig(lines);
+  msg.textContent='Im RP2040 gespeichert · Revision '+data.revision;
   renderSettings(await getJSON('/api/v1/config'));await tick();
- }catch(err){msg.textContent='Speichern nicht möglich: '+err.message;}
+ }catch(err){msg.textContent='Aktion fehlgeschlagen: '+err.message;}
  finally{btn.disabled=false;}
 });
+document.getElementById('add-btn').addEventListener('click',async()=>{
+ const btn=document.getElementById('add-btn'),msg=document.getElementById('message');
+ const id=document.getElementById('new-slave').value,name=document.getElementById('new-name').value.trim();
+ const type=document.getElementById('new-type').value;
+ try{
+  validate(id,name);btn.disabled=true;msg.textContent='Füge Zähler hinzu …';
+  const data=await postConfig(['add',id,type,name]);
+  msg.textContent='Zähler hinzugefügt · Revision '+data.revision;
+  document.getElementById('new-name').value='';
+  renderSettings(await getJSON('/api/v1/config'));await tick();
+ }catch(err){msg.textContent='Hinzufügen fehlgeschlagen: '+err.message;}
+ finally{btn.disabled=false;}
+});
+
 tick();setInterval(tick,10000);
 </script></body></html>)html";
 static void http_service(){
@@ -730,6 +793,7 @@ static void http_service(){
   if(post){
     // Consume a bounded number of headers. No chunked uploads.
     size_t body_len=0;unsigned header_bytes=0;bool header_end=false;
+    bool local_header=false,origin_ok=true;
     while(c.connected() && uint32_t(millis()-t)<800 && header_bytes<1024){
       char header[144]={0};size_t hn=0;
       while(c.connected() && uint32_t(millis()-t)<800 && hn<sizeof(header)-1){
@@ -739,13 +803,28 @@ static void http_service(){
         if(ch!='\r')header[hn++]=ch;
       }
       if(!hn){header_end=true;break;}
+      if(!strncasecmp(header,"X-Local-Config:",15)){
+        const char* v=header+15;while(*v==' ')v++;
+        local_header=strcmp(v,"1")==0;
+      }
+      if(!strncasecmp(header,"Origin:",7)){
+        const char* origin=header+7;while(*origin==' ')origin++;
+        char expect[64]={0};
+        IPAddress ip=Ethernet.localIP();
+        snprintf(expect,sizeof(expect),"http://%u.%u.%u.%u",ip[0],ip[1],ip[2],ip[3]);
+        if(strcmp(origin,expect))origin_ok=false;
+      }
       if(!strncasecmp(header,"Content-Length:",15)){
         const char* p=header+15;while(*p==' ')p++;
         char* end=nullptr;unsigned long v=strtoul(p,&end,10);
         if(!end||*end||v>180){body_len=0;break;}body_len=v;
       }
     }
-    if(!header_end||!body_len){http_headers(c,"application/json",405);c.println("{\"ok\":false,\"error\":\"body\"}");c.stop();return;}
+    if(!header_end||!body_len||!local_header||!origin_ok){
+      c.println("HTTP/1.1 403 Forbidden");c.println("Content-Type: application/json");
+      c.println("Connection: close");c.println();c.println("{\"ok\":false,\"error\":\"request_rejected\"}");
+      c.stop();return;
+    }
     char body[181]={0};size_t bn=0;uint32_t bt=millis();
     while(c.connected() && bn<body_len && uint32_t(millis()-bt)<900){
       if(c.available())body[bn++]=char(c.read());else delay(1);
@@ -762,20 +841,21 @@ static void http_service(){
     }
     c.flush();c.stop();return;
   }
-  if(!get){http_headers(c,"text/plain",405);c.println("Read-only API except locally unlocked config");c.stop();return;}
+  if(!get){http_headers(c,"text/plain",405);c.println("Local config POST only");c.stop();return;}
   const char* route=req+4;
   if(strncmp(route,"/api/v1/measurements ",21)==0){http_headers(c,"application/json; charset=utf-8");json_measurements(c);}
   else if(strncmp(route,"/api/v1/config ",15)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"schema_version\":1,\"revision\":");c.print(config_revision);
-    c.print(",\"read_only\":false,\"requires_usb_unlock\":true,\"max_devices\":4,\"devices\":");
+    c.print("{\"schema_version\":2,\"revision\":");c.print(config_revision);
+    c.print(",\"read_only\":false,\"requires_usb_unlock\":false,\"max_devices\":");c.print(CONFIG_SLOTS);
+    c.print(",\"active_count\":");c.print(active_device_count());c.print(",\"devices\":");
     json_devices_array(c);
     c.println("}");
   }
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.8.0\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.9.2\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -808,13 +888,15 @@ static void http_service(){
 // The shorter blocks are compared on real hardware against a 12-register block.
 static void poll_tick(){
   if(!polling_enabled || current_role!=Role::MASTER || int32_t(millis()-next_poll_at)<0)return;
-  // WS100: 4 groups. DAC V3 candidate: four FC04 groups (16+16+2+4
+  // WS100: 4 groups. DAC V2 candidate: four FC04 groups (16+16+2+4
   // registers). No 32-word read: real DAC devices did not answer it.
-  constexpr unsigned slots=4*4;
+  constexpr unsigned slots=CONFIG_SLOTS*4;
   for(unsigned step=0;step<slots;step++){
     unsigned idx=(scheduler_cursor+step)%slots;
     unsigned d=idx/4,group=idx%4;
     DeviceCache& dev=devices[d];
+    if(!dev.id)continue;
+    if(dev.offline_until_ms && int32_t(millis()-dev.offline_until_ms)<0)continue;
     unsigned first=dev.ws100?(group==0?0:group==1?3:group==2?7:8):
                (group==0?0:group==1?3:group==2?6:7);
     unsigned last=dev.ws100?(group==0?3:group==1?7:first+1):
@@ -849,6 +931,7 @@ static void poll_tick(){
           reading.ok_count++;reading.next_due_ms=now+field_interval_ms(f,dev.ws100);
         }
         dev.successes++;poll_ok++;
+        dev.consecutive_failures=0;dev.offline_until_ms=0;
       }
     }
     if(!ok){
@@ -857,6 +940,9 @@ static void poll_tick(){
         reading.error_count++;reading.next_due_ms=now+POLL_INTERVAL_MS;
       }
       dev.failures++;poll_fail++;
+      if(dev.consecutive_failures<255)dev.consecutive_failures++;
+      const uint32_t backoff_ms=dev.consecutive_failures>=3?60000u:dev.consecutive_failures==2?30000u:10000u;
+      dev.offline_until_ms=now+backoff_ms;
     }
     next_poll_at=now+RTU_MIN_REQUEST_GAP_MS;
     return;
@@ -1000,7 +1086,6 @@ static void command(char* cmd){
     Serial.print(" dhcp_attempts=");Serial.println(dhcp_attempts);
     return;
   }
-  if(!strcmp(cmd,"cfg web unlock")){web_unlock();return;}
   if(!strcmp(cmd,"cfg list")){config_list();return;}
   if(!strncmp(cmd,"cfg set ",8)){config_set(cmd);return;}
   if(!strcmp(cmd,"cfg save")){config_save();return;}
