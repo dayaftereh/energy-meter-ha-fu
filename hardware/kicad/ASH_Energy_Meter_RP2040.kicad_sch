@@ -1,0 +1,289 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "2d0bfc94-c2ec-499c-bed9-995a5fdc7069")
+	(paper "A3")
+	(title_block
+		(title "RP2040 Energy Meter Controller - System Overview")
+		(date "2026-08-07")
+		(rev "0.6.25")
+		(company "ASH GmbH")
+		(comment 1 "Universal Modbus RTU controller with W5500 Ethernet")
+		(comment 2 "Direct 5 V input; USB device/programming; non-isolated RS-485")
+		(comment 3 "W5500 + DEXU H1102NLT + RJ45 C386757; central package Guide v1.18")
+		(comment 4 "Rev 0.6.25: RP2040 crystal, QSPI and USB critical routing completed; electrical schematic unchanged"))
+	(lib_symbols)
+	(text "ENERGY METER CONTROLLER - RP2040 - REV 0.6.22"
+		(exclude_from_sim no)
+		(at 22.86 20.32 0)
+		(effects
+			(font
+				(size 3.048 3.048)
+				(bold yes))
+			(justify left bottom))
+		(uuid "c56feb13-164a-4bab-9e26-72e3a1dc0074"))
+	(text "DIRECT 5 V POWER | RP2040 | USB | MODBUS RTU | W5500 ETHERNET"
+		(exclude_from_sim no)
+		(at 22.86 27.94 0)
+		(effects
+			(font
+				(size 1.778 1.778))
+			(justify left bottom))
+		(uuid "4839c5fe-aa7a-436b-8a33-53a21df22d8d"))
+	(text "Hierarchical schematic start based on GENERAL_PURPOSE_GUIDE v1.9."
+		(exclude_from_sim no)
+		(at 22.86 36.83 0)
+		(effects
+			(font
+				(size 1.524 1.524))
+			(justify left bottom))
+		(uuid "14074c0e-a1d1-48f1-9a75-0839205eaf01"))
+	(text "SYSTEM ARCHITECTURE"
+		(exclude_from_sim no)
+		(at 208.28 55.88 0)
+		(effects
+			(font
+				(size 2.286 2.286)
+				(bold yes))
+			(justify left bottom))
+		(uuid "605a1ad7-f196-459b-b787-75aed6c55fa6"))
+	(text "+5V_IN_RAW -> fuse / TVS -> +5V_SYS -> TPS62162 -> +3V3"
+		(exclude_from_sim no)
+		(at 215.9 67.31 0)
+		(effects
+			(font
+				(size 1.524 1.524))
+			(justify left bottom))
+		(uuid "32632eac-7286-41c0-a179-7563eab0ee3c"))
+	(text "USB-C is data/programming only; GPIO24 senses USB_VBUS through a protected divider."
+		(exclude_from_sim no)
+		(at 215.9 79.0 0)
+		(effects
+			(font
+				(size 1.524 1.524))
+			(justify left bottom))
+		(uuid "e161a7b4-ac70-42c0-9432-cc06251d6736"))
+	(text "Non-isolated Modbus RTU; J5 = A, B, GND, SHIELD; meter profile remains firmware-defined."
+		(exclude_from_sim no)
+		(at 215.9 90.7 0)
+		(effects
+			(font
+				(size 1.524 1.524))
+			(justify left bottom))
+		(uuid "f4949041-3c33-496c-b2ef-7dbf33ef693f"))
+	(text "SCHEMATIC REDESIGN STATUS"
+		(exclude_from_sim no)
+		(at 208.28 122.0 0)
+		(effects
+			(font
+				(size 2.286 2.286)
+				(bold yes))
+			(justify left bottom))
+		(uuid "b79574f2-be4e-4053-b4c6-cd9d888beabe"))
+	(text "- Non-isolated RS-485 retained; J5 remains A, B, GND, SHIELD."
+		(exclude_from_sim no)
+		(at 215.9 133.0 0)
+		(effects
+			(font
+				(size 1.397 1.397))
+			(justify left bottom))
+		(uuid "65bcff80-96c2-4715-8318-ce9525db2061"))
+	(text "- W5500 Ethernet restored with external DEXU H1102NLT and RJ45 C386757."
+		(exclude_from_sim no)
+		(at 215.9 143.0 0)
+		(effects
+			(font
+				(size 1.397 1.397))
+			(justify left bottom))
+		(uuid "44e070ff-9eb1-4935-a33b-f891a7f600a2"))
+	(text "- Previous 60 x 50 mm PCB placement withdrawn; mechanics must be re-evaluated."
+		(exclude_from_sim no)
+		(at 215.9 153.0 0)
+		(effects
+			(font
+				(size 1.397 1.397))
+			(justify left bottom))
+		(uuid "40fcd588-769f-4dfa-9f1d-e63ad36e4ef8"))
+	(sheet
+		(at 58.42 53.34)
+		(size 129.54 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid))
+		(fill
+			(color 0 0 0 0))
+		(uuid "00000000-0000-0000-0000-000066000001")
+		(property "Sheetname" "01 Power"
+			(at 58.42 52.5014 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left bottom)))
+		(property "Sheetfile" "01_Power.kicad_sch"
+			(at 58.42 76.8862 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left top)))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069"
+					(page "2")))))
+	(sheet
+		(at 58.42 90.17)
+		(size 129.54 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid))
+		(fill
+			(color 0 0 0 0))
+		(uuid "00000000-0000-0000-0000-000066000002")
+		(property "Sheetname" "02 RP2040 MCU Core"
+			(at 58.42 89.3314 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left bottom)))
+		(property "Sheetfile" "02_MCU_Core.kicad_sch"
+			(at 58.42 113.7162 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left top)))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069"
+					(page "3")))))
+	(sheet
+		(at 58.42 127.0)
+		(size 129.54 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid))
+		(fill
+			(color 0 0 0 0))
+		(uuid "00000000-0000-0000-0000-000066000003")
+		(property "Sheetname" "03 QSPI Memory / USB / Debug"
+			(at 58.42 126.1614 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left bottom)))
+		(property "Sheetfile" "03_Memory_USB.kicad_sch"
+			(at 58.42 150.5462 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left top)))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069"
+					(page "4")))))
+	(sheet
+		(at 58.42 163.83)
+		(size 129.54 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid))
+		(fill
+			(color 0 0 0 0))
+		(uuid "d2d51843-071b-4155-8b93-734986b26736")
+		(property "Sheetname" "04 Modbus RTU / RS-485"
+			(at 58.42 162.9914 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left bottom)))
+		(property "Sheetfile" "04_Modbus_RTU.kicad_sch"
+			(at 58.42 187.3762 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left top)))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069"
+					(page "5")))))
+	(sheet
+		(at 58.42 200.66)
+		(size 129.54 22.86)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid))
+		(fill
+			(color 0 0 0 0))
+		(uuid "00000000-0000-0000-0000-000066000005")
+		(property "Sheetname" "05 W5500 Ethernet / RJ45"
+			(at 58.42 199.8214 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left bottom)))
+		(property "Sheetfile" "05_Ethernet_W5500.kicad_sch"
+			(at 58.42 224.2062 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524))
+				(justify left top)))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069"
+					(page "6")))))
+	(text "Ethernet: RP2040 SPI0 -> W5500 -> H1102NLT -> shielded RJ45 C386757."
+		(exclude_from_sim no)
+		(at 215.9 102.4 0)
+		(effects
+			(font
+				(size 1.524 1.524))
+			(justify left bottom))
+		(uuid "79505612-cb8e-48a3-b132-ca9950b4ced7"))
+	(sheet_instances
+		(path "/"
+			(page "1")))
+	(embedded_fonts no))

@@ -1,0 +1,32 @@
+(sym_lib_table
+	(version 7)
+  (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connector symbols"))
+  (lib (name "ASH_Energy_Meter_RP2040_Power")(type "KiCad")(uri "${KIPRJMOD}/ASH_Energy_Meter_RP2040_Power.kicad_sym")(options "")(descr "Guide 1.4 power symbols"))
+	(lib (name "ASH_Energy_Meter_RP2040-cache") (type "Legacy") (uri "${KIPRJMOD}/ASH_Energy_Meter_RP2040-cache.lib") (options "") (descr "Legacy project cache library"))
+	(lib (name "Device") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym") (options "") (descr "KiCad standard device symbols"))
+	(lib (name "Switch") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym") (options "") (descr "KiCad standard switch symbols"))
+
+	(lib (name "Transistor_FET") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Transistor_FET.kicad_sym") (options "") (descr "KiCad standard Transistor_FET symbols"))
+	(lib (name "Power_Protection") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym") (options "") (descr "KiCad standard Power_Protection symbols"))
+
+	(lib (name "power") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/power.kicad_sym") (options "") (descr "KiCad standard power symbols"))
+
+	(lib (name "ASH_Energy_Meter_RP2040") (type "KiCad") (uri "${KIPRJMOD}/ASH_Energy_Meter_RP2040.kicad_sym") (options "") (descr "Project-local flattened official KiCad symbols"))
+
+	(lib (name "Amplifier_Operational") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Amplifier_Operational.kicad_sym") (options "") (descr "KiCad standard Amplifier_Operational symbols"))
+
+	(lib (name "Transistor_BJT") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Transistor_BJT.kicad_sym") (options "") (descr "KiCad standard Transistor_BJT symbols"))
+
+	(lib (name "Connector_Generic") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_sym") (options "") (descr "KiCad standard Connector_Generic symbols"))
+
+	(lib (name "Analog_DAC") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Analog_DAC.kicad_sym") (options "") (descr "KiCad standard Analog_DAC symbols"))
+	(lib (name "Interface") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Interface.kicad_sym") (options "") (descr "KiCad standard interface symbols"))
+	(lib (name "Jumper") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Jumper.kicad_sym") (options "") (descr "KiCad standard jumper symbols"))
+
+
+	(lib (name "Interface_Ethernet") (type "KiCad") (uri "${KICAD10_SYMBOL_DIR}/Interface_Ethernet.kicad_sym") (options "") (descr "KiCad standard Ethernet interface symbols"))
+	(lib (name "ASH_Approved_Connectors") (type "KiCad") (uri "${KIPRJMOD}/ComponentDatabase/symbols/ASH_Approved_Connectors.kicad_sym") (options "") (descr "Vendored mechanically verified ASH connector symbols; ComponentDatabase v1.3"))
+	(lib (name "ASH_Approved_Switches") (type "KiCad") (uri "${KIPRJMOD}/ComponentDatabase/symbols/ASH_Approved_Switches.kicad_sym") (options "") (descr "Mechanically verified ASH switch symbols; ComponentDatabase v1.3"))
+	(lib (name "ASH_Approved_Transformers") (type "KiCad") (uri "${KIPRJMOD}/ComponentDatabase/symbols/ASH_Approved_Transformers.kicad_sym") (options "") (descr "Mechanically verified ASH transformer symbols; ComponentDatabase v1.3"))
+  (lib (name "ASH_USB_C_PINOUT_V2")(type "KiCad")(uri "${KIPRJMOD}/ComponentDatabase/symbols/ASH_USB_C_PINOUT_V2.kicad_sym")(options "")(descr "SHOU HAN C2765186 electrical pinout V2; Guide v1.26"))
+)

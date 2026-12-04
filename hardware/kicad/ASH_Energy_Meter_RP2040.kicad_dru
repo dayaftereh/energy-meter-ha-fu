@@ -1,0 +1,148 @@
+(version 1)
+
+# Mechanically verified central connector packages from Generic Purpose Guide v1.15.
+(rule "J4 USB-C intrinsic pad clearance"
+    (condition "A.Reference == 'J4' && B.Reference == 'J4'")
+    (constraint clearance (min 0.15mm))
+)
+(rule "J4 USB-C intrinsic hole clearance"
+    (condition "A.Reference == 'J4' && B.Reference == 'J4'")
+    (constraint hole_clearance (min 0.15mm))
+)
+(rule "J6 RJ45 intrinsic pad clearance"
+    (condition "A.Reference == 'J6' && B.Reference == 'J6'")
+    (constraint clearance (min 0.14mm))
+)
+
+# Generic Purpose Guide v1.21 / PCB_RefDes_QA_v1.1.0.
+# Exact functional-label exceptions verified on F.Fab with matching F.SilkS legends:
+# J1 +5V input, J4 USB, J5 MODBUS, J6 ETHERNET, SW1 BOOT SELECT, SW2 RUN,
+# TP1 SWCLK, TP2 GND and TP3 SWDIO.
+(rule "RefDes sichtbar auf F.Silkscreen"
+    (severity error)
+    (condition "A.Type == '*Text' && A.Name == 'Reference' && A.Reference != 'J1' && A.Reference != 'J4' && A.Reference != 'J5' && A.Reference != 'J6' && A.Reference != 'SW1' && A.Reference != 'SW2' && A.Reference != 'TP1' && A.Reference != 'TP2' && A.Reference != 'TP3'")
+    (constraint assertion "A.Visible && A.Layer == 'F.Silkscreen'"))
+
+(rule "RefDes Abstand zu Pads"
+    (severity error)
+    (condition "A.Type == '*Text' && A.Name == 'Reference' && A.Layer == 'F.Silkscreen' && B.Type == 'Pad'")
+    (constraint silk_clearance (min 0.20mm)))
+
+# Rev0.6.25 exact readability exceptions in the dense RP2040 crystal/QSPI/USB breakout.
+# These References remain pad/mask-clean and pass the v1.1.0 distance/boundary checker.
+# Only the intentionally stricter track-under-soldermask readability rule is relaxed;
+# see docs/REFDES_TRACK_EXCEPTIONS_REV0.6.25.md.
+(rule "RefDes Abstand zu Leiterbahnen"
+    (severity warning)
+    (condition "A.Type == '*Text' && A.Name == 'Reference' && A.Layer == 'F.Silkscreen' && B.Type == 'Track' && A.Reference != 'C15' && A.Reference != 'C18' && A.Reference != 'R34' && A.Reference != 'C24'")
+    (constraint silk_clearance (min 0.20mm)))
+
+# Rev0.6.25: controlled dense breakout for RP2040 0.4 mm-pitch critical nets.
+# JLCPCB multilayer capability supports <=0.10 mm spacing; normal routing remains at project netclass clearances.
+(rule "RP2040 critical-net breakout clearance"
+    (condition "A.NetName == 'XIN' || A.NetName == 'XOUT' || A.NetName == 'Net-(C25-Pad1)' || A.NetName == 'QSPI_SS' || A.NetName == 'QSPI_SD0' || A.NetName == 'QSPI_SD1' || A.NetName == 'QSPI_SD2' || A.NetName == 'QSPI_SD3' || A.NetName == 'QSPI_SCLK' || B.NetName == 'XIN' || B.NetName == 'XOUT' || B.NetName == 'Net-(C25-Pad1)' || B.NetName == 'QSPI_SS' || B.NetName == 'QSPI_SD0' || B.NetName == 'QSPI_SD1' || B.NetName == 'QSPI_SD2' || B.NetName == 'QSPI_SD3' || B.NetName == 'QSPI_SCLK'")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.32 P7: controlled dense breakout for the W5500 host/control interface.
+# Main routing keeps project netclass geometry. Only the short local fine-pitch fanout at U1/U7
+# uses 0.14 mm neckdowns and the 0.10 mm minimum-clearance principle already validated for
+# the RP2040 QSPI dense breakout. No component placement is changed for this exception.
+(rule "RP2040 W5500 host-control dense breakout P7"
+    (condition "A.NetName == 'ETH_MISO' || A.NetName == 'ETH_CS_N' || A.NetName == 'ETH_SCLK' || A.NetName == 'ETH_MOSI' || A.NetName == 'ETH_INT_N' || A.NetName == 'ETH_RST_N' || B.NetName == 'ETH_MISO' || B.NetName == 'ETH_CS_N' || B.NetName == 'ETH_SCLK' || B.NetName == 'ETH_MOSI' || B.NetName == 'ETH_INT_N' || B.NetName == 'ETH_RST_N'")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.35 P9B: controlled dense breakout for RP2040 Modbus UART/control nets.
+# This net-specific 0.10 mm clearance exception follows the existing QSPI/P7 project pattern.
+# Only the short local U1 fanout uses 0.14 mm neckdowns; the long P9B routes remain 0.20 mm.
+# No component placement is changed for this exception.
+(rule "RP2040 Modbus auxiliary dense breakout P9B"
+    (condition "A.NetName == 'MODBUS_TX' || A.NetName == 'MODBUS_RX' || A.NetName == 'MODBUS_DIR' || B.NetName == 'MODBUS_TX' || B.NetName == 'MODBUS_RX' || B.NetName == 'MODBUS_DIR'")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.36 P10: controlled dense breakout for RP2040 service-control nets.
+# Net-specific 0.10 mm clearance follows the existing QSPI/P7/P9B project pattern.
+# Only the local U1 fanout uses 0.14 mm neckdowns and 0.40/0.20 mm dense vias.
+(rule "RP2040 service-control dense breakout P10"
+    (condition "A.NetName == 'SWCLK' || A.NetName == 'SWDIO' || A.NetName == 'RUN' || B.NetName == 'SWCLK' || B.NetName == 'SWDIO' || B.NetName == 'RUN'")
+    (constraint clearance (min 0.10mm))
+)
+
+
+# Rev0.6.37 P11A: controlled local +3V3 breakout for RP2040 U1 pad 44.
+# Restrict the 0.10 mm clearance to +3V3 F.Cu track objects that intersect U1's courtyard.
+# The escape track is 0.14 mm only in the fine-pitch U1 breakout; the following power stitch uses normal clearance.
+(rule "RP2040 U1 pad44 +3V3 local breakout P11A"
+    (condition "(A.NetName == '+3V3' && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('U1')) || (B.NetName == '+3V3' && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('U1'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.38 P11B: controlled local W5500 LED breakout.
+# Restrict 0.10 mm clearance to ETH_ACTLED/ETH_LINKLED F.Cu track objects inside U7 courtyard.
+# Only the short U7 fine-pitch fanouts use 0.14 mm; long routing remains 0.20 mm.
+(rule "W5500 LED local breakout P11B"
+    (condition "((A.NetName == 'ETH_ACTLED' || A.NetName == 'ETH_LINKLED') && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('U7')) || ((B.NetName == 'ETH_ACTLED' || B.NetName == 'ETH_LINKLED') && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('U7'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.38 P11B: controlled local RP2040 indicator breakout.
+# Restrict 0.10 mm clearance to the MCU_ERROR_LED_N F.Cu track inside U1 courtyard.
+(rule "RP2040 indicator LED local breakout P11B"
+    (condition "(A.NetName == 'MCU_ERROR_LED_N' && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('U1')) || (B.NetName == 'MCU_ERROR_LED_N' && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('U1'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.38 P11B: controlled local +3V3 escape from W5500 U7 pad 28.
+# The 0.10 mm clearance applies only to +3V3 F.Cu track objects intersecting U7 courtyard.
+# Outside this local fine-pitch breakout, normal POWER_3V3 clearance remains unchanged.
+(rule "W5500 U7 pad28 +3V3 local breakout P11B"
+    (condition "(A.NetName == '+3V3' && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('U7')) || (B.NetName == '+3V3' && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('U7'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.39 P12: controlled local USB-C GND breakout.
+# Restrict 0.10 mm clearance to GND F.Cu track objects intersecting J4 courtyard.
+# Only short connector fanouts may use 0.14 mm; the global GND rules remain unchanged.
+(rule "USB-C GND local breakout P12"
+    (condition "(A.NetName == 'GND' && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('J4')) || (B.NetName == 'GND' && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('J4'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Rev0.6.39 P12: controlled local W5500 GND breakout.
+# Restrict 0.10 mm clearance to short 0.14 mm GND F.Cu track objects intersecting U7 courtyard.
+# The 0.40/0.20 mm tented GND vias themselves retain normal project clearance.
+(rule "W5500 GND local breakout P12"
+    (condition "(A.NetName == 'GND' && A.Type == 'Track' && A.Layer == 'F.Cu' && A.intersectsCourtyard('U7')) || (B.NetName == 'GND' && B.Type == 'Track' && B.Layer == 'F.Cu' && B.intersectsCourtyard('U7'))")
+    (constraint clearance (min 0.10mm))
+)
+
+# Energy Meter 2026-10-27: hard fabricator via limits. Scope is Via, not PTH pads.
+(rule "ENERGY METER VIA FAB: drill min 0.25 mm, outside min 0.50 mm"
+    (severity error)
+    (condition "A.Type == 'Via'")
+    (constraint hole_size (min 0.25mm))
+    (constraint via_diameter (min 0.50mm))
+)
+
+# HARD GND routing length: L1 F.Cu, L3 In2.Cu, L4 B.Cu.
+# The only possible exception requires a deliberately named U3 buck area
+# plus an independently registered exact-UUID approved segment group.
+# There is NO exception area and NO approved group in the current board.
+(rule "ENERGY METER GND L1 L3 L4 SEGMENT MAX 5mm"
+    (severity error)
+    (condition "A.Type == 'Track' && A.NetName == 'GND' && (A.Layer == 'F.Cu' || A.Layer == 'In2.Cu' || A.Layer == 'B.Cu') && !A.enclosedByArea('ENERGY_METER_APPROVED_BUCK_GND_EXCEPTION_U3')")
+    (constraint track_segment_length (max 5mm))
+)
+
+
+# L2 In1.Cu = solid GND reference plane: NO TRACKS, only GND zone and vias/pads.
+# Router N337 hard guard detects the unconditional Track selector + max 0mm.
+# Separate vias and pads can traverse L2 but cannot draw any tracks there.
+(rule "ENERGY METER HARD L2 SOLID GND NO TRACKS"
+    (layer "In1.Cu")
+    (severity error)
+    (condition "A.Type == 'Track'")
+    (constraint track_segment_length (max 0mm))
+)

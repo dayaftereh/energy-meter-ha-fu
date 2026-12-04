@@ -1,3 +1,47 @@
+# Energy Meter HA-FU — Release V1.2.3
+
+**Status: Software-V1 für die zwei unterstützten Zählermodelle abgeschlossen (Stand 2026-12-04).** Dieses Repository enthält die RP2040-Firmware, die lokale Web-HMI mit REST-API und einen versionierten Snapshot des KiCad-Hardwareprojekts. Home Assistant wird **erst am endgültigen Einsatzort** über die HTTP-API angebunden; es ist derzeit weder als Gerätetreiber noch als WebSocket-/MQTT-Komponente in der Firmware enthalten.
+
+## Bewusst begrenzter Funktionsumfang
+
+**Es werden genau diese zwei Zählerfamilien unterstützt:**
+
+| Modell | Modbus-Gerätetreiber | Status |
+| --- | --- | --- |
+| B+G E-Tech WS100-1943 | `ws100_1943` | Im Echtbetrieb getestet; unter Netzteil-Last bei Slave-ID 1 ca. 9 W gemessen |
+| DAC1100 V2 | `dac1100_v2_candidate` | Kommunikation und Spannungs-/Frequenz-Plausibilität bestätigt; Register-Mapping für Leistung, Energie und Vorzeichen noch nicht unter bekannter Last validiert |
+
+**Keine generische Modbus-Registerkonfiguration.** Andere Sensortypen werden bei Bedarf durch gezielt implementierte, getestete Treiber nachgerüstet. Die bestehende Firmware soll nicht für beliebige Zähler dynamisch registerweise konfigurierbar werden.
+
+**Maximal 32 Geräte**, Modbus-Slave-IDs **1–247**, frei und **nicht fortlaufend** wählbar (z. B. 1, 7, 23, 100). Jede aktive Slave-ID muss einmalig sein; leere Slots werden nicht abgefragt. 32 Geräte sind eine Konfigurationsgrenze, **keine Zusage**, dass alle bei 9600 Baud in einem festen 10-Sekunden-Zyklus aktualisiert werden.
+
+## Aktueller Betrieb
+
+- **Firmware:** `EM-HA-FU-1.2.3`, RP2040 + W5500 + RS485 / Modbus RTU (9600, 8N1).
+- **Browser:** `http://192.168.5.200/` — aktuelle **DHCP-Adresse des Testaufbaus**, kann sich durch DHCP oder statische Konfiguration ändern.
+- **HMI:** Tabs für Messwerte, Geräteverwaltung und formatierte API-Dokumentation, DE/EN, eigene Bestätigungsdialoge und Action-Icons.
+- **Geräteverwaltung:** Hinzufügen/Ändern/Löschen und automatische Persistenz in zwei A/B-Flash-Sektoren (CRC + Commitmarker, Schema 3).
+- **Netzwerk:** DHCP/statische IPv4, Maske, Gateway, DNS, unveränderliche MAC-Anzeige; Notfallreset über **physische USB-Konsole:** `net dhcp reset`.
+- **Health:** Error-LED GP19/D26 zeigt Heartbeat, Netzwerkfehler, Modbus-Fehler und länger fehlende Modbus-Daten.
+- **REST-API:** `GET /api/v1/info`, `/devices`, `/measurements`, `/config`, `/network`, `/docs.md`, `POST /api/v1/config` und `/network`; detailliert in [docs/api-v1.md](docs/api-v1.md).
+- **Sicherheit:** HTTP-Konfiguration im vertrauenswürdigen lokalen LAN **ohne Authentifizierung oder TLS**. Keinesfalls ins Internet weiterleiten.
+- **Firmware-Build:** `python -m platformio run`; `tools/check_flash_layout.py` sichert die für A/B reservierten Flash-Sektoren. `board_upload.maximum_size` nicht eigenmächtig ändern.
+- **Hardware/KiCad:** [hardware/kicad/README.md](hardware/kicad/README.md) mit Schematic, PCB, Libraries, 3D-Modellen und RC0.6.58-Fertigungsdaten.
+- **Release- und Übergabecheckliste:** [docs/release-v1.2.3-handover.md](docs/release-v1.2.3-handover.md).
+
+## Bekannte Grenzen (bewusst außerhalb von V1)
+
+1. Die negative Leistungsrichtung/Import-Export-Unterscheidung ist noch nicht an beiden Typen abschließend verifiziert; beim DAC1100 V2 sind die Kandidatenregister noch unkalibriert.
+2. Vereinzelt verzögerter DHCP-Lease und Modbus-Timeouts unmittelbar nach dem Start, mit beobachteter Selbst-Erholung; Langzeittest und physischer Power-Cut-Test offen.
+3. Kein WebSocket, MQTT, Home-Assistant-Autodiscovery oder Installations-Assistent. Home Assistant wird am Zielort zunächst über die REST-API integriert.
+4. Nicht mehr als 32 Slaves geplant; bei hoher Belegung ist ein längerer tatsächlicher Refresh-Zyklus möglich.
+
+---
+
+## Historische Entwicklungsnotizen
+
+Die folgenden früheren Abschnitte dokumentieren Entwurfsstände und Tests. **Bei Widersprüchen gilt die vorstehende V1.2.3-Release-Definition**; nicht jedes dort beschriebene Architekturziel ist Bestandteil der Firmware.
+
 # Energy Meter HA-FU
 
 Stand: 2026-12-04 | Hardware RC0.6.58 | Live-Firmware EM-HA-FU-0.1.0

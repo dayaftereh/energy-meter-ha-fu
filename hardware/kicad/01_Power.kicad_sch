@@ -1,0 +1,4966 @@
+(kicad_sch
+	(version 20260101)
+	(generator "openai_kicad_generator")
+	(generator_version "2.0")
+	(uuid "9abab78f-0c2a-4942-99ff-2f466c50f11f")
+	(paper "A3")
+	(title_block
+		(title "01 - Direct 5 V Input and 3.3 V Regulation")
+		(date "2026-08-07")
+		(rev "0.6.25")
+		(company "ASH GmbH")
+		(comment 1 "External regulated 5 V input; no 24 V stage")
+		(comment 2 "One board input fuse F1, 5 V TVS and local bulk capacitance")
+		(comment 3 "TPS62162 generates +3V3; no USB or IC branch fuses")
+		(comment 4 "No reverse-polarity protection by design in Rev 0.4.1"))
+	(lib_symbols
+		(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description"
+				"Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background)))
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default))
+					(fill
+						(type none)))
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default))
+					(fill
+						(type none)))
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:D_Schottky"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 1.016)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "D_Schottky"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Schottky diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "diode Schottky"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "D_Schottky_0_1"
+				(polyline
+					(pts
+						(xy -1.905 0.635)
+						(xy -1.905 1.27)
+						(xy -1.27 1.27)
+						(xy -1.27 -1.27)
+						(xy -0.635 -1.27)
+						(xy -0.635 -0.635))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 1.27 1.27)
+						(xy 1.27 -1.27)
+						(xy -1.27 0)
+						(xy 1.27 1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 1.27 0)
+						(xy -1.27 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "D_Schottky_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:D_Zener"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 1.016)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "D_Zener"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Zener diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "D_Zener_0_1"
+				(polyline
+					(pts
+						(xy -1.27 -1.27)
+						(xy -1.27 1.27)
+						(xy -0.762 1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 1.27 0)
+						(xy -1.27 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 1.27 -1.27)
+						(xy 1.27 1.27)
+						(xy -1.27 0)
+						(xy 1.27 -1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "D_Zener_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:C"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0.254))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762))
+					(stroke
+						(width 0.508)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762))
+					(stroke
+						(width 0.508)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:C_Polarized"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0.254))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "C_Polarized"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Polarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "CP_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "C_Polarized_0_1"
+				(rectangle
+					(start -2.286 0.508)
+					(end 2.286 1.016)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -1.778 2.286)
+						(xy -0.762 2.286))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -1.27 2.794)
+						(xy -1.27 1.778))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(rectangle
+					(start 2.286 -0.508)
+					(end -2.286 -1.016)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type outline))))
+			(symbol "C_Polarized_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Converter_DCDC:TSR_1-2450"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -7.62 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "TSR_1-2450"
+				(at -1.27 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes))
+					(justify left)))
+			(property "Datasheet" "http://www.tracopower.com/products/tsr1.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description"
+				"1A step-down regulator module, fixed 5V output voltage, 5-36V input voltage, -40°C to +85°C temperature range, TO-220 compatible LM78xx replacement"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "dc-dc traco buck"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "Converter*DCDC*TRACO*TSR?1*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "TSR_1-2450_0_1"
+				(rectangle
+					(start -7.62 5.08)
+					(end 7.62 -2.54)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "TSR_1-2450_1_1"
+				(pin power_in line
+					(at -10.16 2.54 0)
+					(length 2.54)
+					(name "Vin"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_in line
+					(at 0 -5.08 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_out line
+					(at 10.16 2.54 180)
+					(length 2.54)
+					(name "Vout"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Transistor_FET:Q_PMOS_GSD"
+			(pin_names
+				(offset 0)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "Q_PMOS_GSD"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" ""
+				(at 5.08 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "P-MOSFET transistor, gate/source/drain"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "transistor PMOS P-MOS P-MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "Q_PMOS_GSD_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905)
+						(xy 0.254 -1.905))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0.254 0)
+						(xy -2.54 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0.762 2.286)
+						(xy 0.762 1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0.762 1.778)
+						(xy 3.302 1.778)
+						(xy 3.302 -1.778)
+						(xy 0.762 -1.778))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0.762 0.508)
+						(xy 0.762 -0.508))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0.762 -1.27)
+						(xy 0.762 -2.286))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 2.286 0)
+						(xy 1.27 0.381)
+						(xy 1.27 -0.381)
+						(xy 2.286 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type outline)))
+				(polyline
+					(pts
+						(xy 2.54 2.54)
+						(xy 2.54 1.778))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type outline)))
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type outline)))
+				(polyline
+					(pts
+						(xy 2.54 -2.54)
+						(xy 2.54 0)
+						(xy 0.762 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 2.921 -0.381)
+						(xy 3.683 -0.381))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 3.302 -0.381)
+						(xy 2.921 0.254)
+						(xy 3.683 0.254)
+						(xy 3.302 -0.381))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "Q_PMOS_GSD_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "R"
+				(at 0 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Regulator_Linear:LT1117-2.85"
+			(pin_names
+				(offset 0.254))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -3.81 3.175 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "LT1117-2.85"
+				(at 0 3.175 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet"
+				"https://www.analog.com/media/en/technical-documentation/data-sheets/1117fd.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "800mA Low-Dropout Linear Regulator, 2.85V fixed output, SOT-223/TO-263"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "linear regulator ldo fixed positive"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "SOT?223* TO?263*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "LT1117-2.85_0_1"
+				(rectangle
+					(start -5.08 -5.08)
+					(end 5.08 1.905)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "LT1117-2.85_1_1"
+				(pin power_in line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_out line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name "VO"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_in line
+					(at -7.62 0 0)
+					(length 2.54)
+					(name "VI"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Connector:TestPoint_Flag"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0.762)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "TP"
+				(at 3.429 1.778 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "TestPoint_Flag"
+				(at 3.302 4.191 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "test point (alternative flag-style design)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "TestPoint_Flag_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0.889 0.889))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(rectangle
+					(start 0.889 2.794)
+					(end 5.842 0.889)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "TestPoint_Flag_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 0)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "power:PWR_FLAG"
+			(power global)
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 1.27)
+						(xy -1.016 1.905)
+						(xy 0 2.54)
+						(xy 1.016 1.905)
+						(xy 0 1.27))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none))))
+			(embedded_fonts no))
+		(symbol "Device:L"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 1.016)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "L"
+				(at -1.27 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "L"
+				(at 1.905 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Inductor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "inductor choke coil reactor magnetic"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "L_0_1"
+				(arc
+					(start 0 2.54)
+					(mid 0.6323 1.905)
+					(end 0 1.27)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(arc
+					(start 0 1.27)
+					(mid 0.6323 0.635)
+					(end 0 0)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(arc
+					(start 0 0)
+					(mid 0.6323 -0.635)
+					(end 0 -1.27)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(arc
+					(start 0 -1.27)
+					(mid 0.6323 -1.905)
+					(end 0 -2.54)
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "L_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "ASH_Energy_Meter_RP2040_Power:TPS62162DSG"
+			(pin_names
+				(offset 0.254))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -7.62 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "TPS62162DSG"
+				(at -1.27 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" "Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias"
+				(at 3.81 -8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
+				(at 0 13.97 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description"
+				"1A Step-Down Converter with DCS-Control, fixed 3.3V output, 3-17V input voltage, WSON-8"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "step-down dc-dc buck regulator"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "*WSON*EP*2x2mm*P0.5mm*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "TPS62162DSG_0_1"
+				(rectangle
+					(start -7.62 10.16)
+					(end 7.62 -7.62)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "TPS62162DSG_1_1"
+				(pin power_in line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "PGND"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_in line
+					(at -10.16 7.62 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at -10.16 5.08 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_in line
+					(at 2.54 -10.16 90)
+					(length 2.54)
+					(name "AGND"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at 10.16 2.54 180)
+					(length 2.54)
+					(name "FB"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(name "VOS"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin output line
+					(at 10.16 7.62 180)
+					(length 2.54)
+					(name "SW"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin open_collector line
+					(at -10.16 -2.54 0)
+					(length 2.54)
+					(name "PG"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_in line
+					(at -2.54 -10.16 90)
+					(length 2.54)
+					(name "EP"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "ASH_Energy_Meter_RP2040_Power:LMR33640DDDA"
+			(pin_names
+				(offset 0.254))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -7.62 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "LMR33640DDDA"
+				(at -1.27 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias"
+				(at 0 -20.32 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "LMR33640 4A 1MHz synchronous buck; explicit PGND and AGND/EP pins"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "simple-switcher synchronous buck step-down voltage-regulator"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "Texas*HSOP*1EP*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "LMR33640DDDA_0_1"
+				(rectangle
+					(start -7.62 7.62)
+					(end 7.62 -7.62)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "LMR33640DDDA_1_1"
+				(pin power_in line
+					(at -2.54 -10.16 90)
+					(length 2.54)
+					(name "PGND"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "1"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin power_in line
+					(at -10.16 5.08 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "2"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin input line
+					(at -10.16 0 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "3"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin open_collector line
+					(at 10.16 -5.08 180)
+					(length 2.54)
+					(name "PG"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "4"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin input line
+					(at 10.16 -2.54 180)
+					(length 2.54)
+					(name "FB"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "5"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin power_out line
+					(at -10.16 -5.08 0)
+					(length 2.54)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "6"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin input line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(name "BOOT"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "7"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin output line
+					(at 10.16 2.54 180)
+					(length 2.54)
+					(name "SW"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "8"
+						(effects
+							(font
+								(size 1.0 1.0)))))
+				(pin power_in line
+					(at 2.54 -10.16 90)
+					(length 2.54)
+					(name "AGND/EP"
+						(effects
+							(font
+								(size 1.0 1.0))))
+					(number "9"
+						(effects
+							(font
+								(size 1.0 1.0))))))
+			(embedded_fonts no))
+		(symbol "ASH_Energy_Meter_RP2040_Power:TPS2117DRL"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -7.874 9.144 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Value" "TPS2117DRL"
+				(at 0.508 -8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))
+					(justify left)))
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-583-8"
+				(at 0 -22.352 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps2117.pdf"
+				(at 0 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description"
+				"2-channel 1.6V to 5.5V, 4A, 20mOhm power mux with manual and priority switchover, SOT-5X3-8"
+				(at 0 -1.016 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "Texas-Instruments power-mux switchover"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "SOT?5?3*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "TPS2117DRL_0_1"
+				(rectangle
+					(start -7.62 7.62)
+					(end 7.62 -7.62)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type background))))
+			(symbol "TPS2117DRL_1_0"
+				(pin power_out line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(hide yes)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(symbol "TPS2117DRL_1_1"
+				(pin power_in line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin power_out line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(name "VOUT"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at -10.16 5.08 0)
+					(length 2.54)
+					(name "VIN1"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 2.54)
+					(name "PR1"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 2.54)
+					(name "MODE"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin input line
+					(at -10.16 -5.08 0)
+					(length 2.54)
+					(name "VIN2"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin open_collector line
+					(at 10.16 -5.08 180)
+					(length 2.54)
+					(name "ST"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:Fuse"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 0))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "F"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "Fuse"
+				(at -1.905 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Fuse"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "fuse"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "*Fuse*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "Fuse_0_1"
+				(rectangle
+					(start -0.762 -2.54)
+					(end 0.762 2.54)
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0 -2.54))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "Fuse_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no))
+		(symbol "Device:LED"
+			(pin_numbers
+				(hide yes))
+			(pin_names
+				(offset 1.016)
+				(hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Value" "LED"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Description" "Light emitting diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "Sim.Pins" "1=K 2=A"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_keywords" "LED diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27))))
+			(symbol "LED_0_1"
+				(polyline
+					(pts
+						(xy -3.048 -0.762)
+						(xy -4.572 -2.286)
+						(xy -3.81 -2.286)
+						(xy -4.572 -2.286)
+						(xy -4.572 -1.524))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -1.778 -0.762)
+						(xy -3.302 -2.286)
+						(xy -2.54 -2.286)
+						(xy -3.302 -2.286)
+						(xy -3.302 -1.524))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -1.27 0)
+						(xy 1.27 0))
+					(stroke
+						(width 0)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy -1.27 -1.27)
+						(xy -1.27 1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none)))
+				(polyline
+					(pts
+						(xy 1.27 -1.27)
+						(xy 1.27 1.27)
+						(xy -1.27 0)
+						(xy 1.27 -1.27))
+					(stroke
+						(width 0.254)
+						(type default))
+					(fill
+						(type none))))
+			(symbol "LED_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)))))
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27))))
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27))))))
+			(embedded_fonts no)))
+	(text "01 DIRECT 5 V INPUT / PROTECTION / 3.3 V REGULATION"
+		(exclude_from_sim no)
+		(at 20 15 0)
+		(effects
+			(font
+				(size 1.6 1.6))
+			(justify left bottom))
+		(uuid "6ba75358-47d9-4276-b9e5-fed32a44f0ed"))
+	(text
+		"J1 accepts regulated 5 V. F1 is the sole board fuse; no separate USB or main-IC branch fuse is used."
+		(exclude_from_sim no)
+		(at 20 258 0)
+		(effects
+			(font
+				(size 0.78 0.78))
+			(justify left bottom))
+		(uuid "0bbd81e5-2159-41f7-84a5-949f1d630a6a"))
+	(text
+		"No reverse-polarity element is fitted by design. Use a keyed/polarized regulated 5 V connector."
+		(exclude_from_sim no)
+		(at 20 262 0)
+		(effects
+			(font
+				(size 0.78 0.78))
+			(justify left bottom))
+		(uuid "e5743673-89c5-4ac7-8936-2dc3042823b1"))
+	(text "Place C1/C2 and D2 directly at J1/F1. Place C6/C7/L2 around U3 per the TPS62162 datasheet."
+		(exclude_from_sim no)
+		(at 20 266 0)
+		(effects
+			(font
+				(size 0.78 0.78))
+			(justify left bottom))
+		(uuid "0f9e3146-822f-4c7a-8e91-28a4d4ae1342"))
+	(wire
+		(pts
+			(xy 57.15 69.85)
+			(xy 52.07 69.85))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "d0d0bc91-7250-4dc5-81c6-2b47bfc983fc"))
+	(global_label "+5V_IN_RAW"
+		(shape bidirectional)
+		(at 52.07 69.85 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "caba0ee1-533d-4fa4-bfd7-91c42b31847c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 52.07 69.85 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 64.77 69.85)
+			(xy 69.85 69.85))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "a0cb03af-1bbf-49a7-8003-75c7245ba217"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 69.85 69.85 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "dcc74cc9-19aa-4b3e-aa48-d9e0fbb31b28")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 69.85 69.85 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 36.83 69.85)
+			(xy 31.75 69.85))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "2581a178-540f-4ec0-b174-26d757307cb3"))
+	(global_label "+5V_IN_RAW"
+		(shape bidirectional)
+		(at 31.75 69.85 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "09aacfc8-fc38-446c-93bb-664fe1f4bb4b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 31.75 69.85 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 36.83 72.39)
+			(xy 31.75 72.39))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "38514e50-6d3a-4388-bf38-1dfd176bb774"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 31.75 72.39 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "ab1ed047-ef4f-4d34-b388-6d5a3dae7a28")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 31.75 72.39 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 111.76 115.57)
+			(xy 107.95 115.57))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "3d967163-d409-41b8-9b11-6f9f805081dd"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 107.95 115.57 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "5162f756-3f90-4842-b767-a13cdf38fbbd")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 107.95 115.57 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 119.38 115.57)
+			(xy 123.19 115.57))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "12b541d1-d178-4329-a17d-23d7874ef832"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 123.19 115.57 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "f9f59ccc-03a7-4ecd-a4fb-3156590190ee")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 123.19 115.57 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 144.78 111.76)
+			(xy 144.78 107.95))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "1a50d6ea-18a4-4f82-8c02-72fae429bd3a"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 139.7 105.41 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "3003d81a-cf14-4a6c-a871-c4bd79035f09")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 139.7 105.41 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 144.78 107.95)
+			(xy 144.78 105.41))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "d0de34ed-a253-42db-8ffc-29d1c63c1aa3"))
+	(wire
+		(pts
+			(xy 144.78 105.41)
+			(xy 139.7 105.41))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "457dda70-78d9-450f-ab9c-9c7d79742ff7"))
+	(wire
+		(pts
+			(xy 144.78 119.38)
+			(xy 144.78 125.73))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "b68e4923-fb4b-4660-99d1-7eff7fdf7154"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 139.7 128.27 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "66569db5-56ae-4c06-b854-b628e8db632b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 139.7 128.27 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 144.78 125.73)
+			(xy 144.78 128.27))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "2cb766cd-a280-47af-aab6-98b141f0b966"))
+	(wire
+		(pts
+			(xy 144.78 128.27)
+			(xy 139.7 128.27))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "d27ce1dd-5ba6-4884-baef-62fceed25de1"))
+	(wire
+		(pts
+			(xy 175.26 111.76)
+			(xy 175.26 107.95))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "fd471cb2-a604-4eca-96de-4212ae467f14"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 170.18 105.41 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "11925be5-b0f0-49a8-ab9f-b804d7c5dcbb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.18 105.41 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 175.26 107.95)
+			(xy 175.26 105.41))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "e909fed2-7eaf-4ac8-987f-b94f2377638e"))
+	(wire
+		(pts
+			(xy 175.26 105.41)
+			(xy 170.18 105.41))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "ec64fd31-4e2a-48c8-b4de-bb17e2c0e4b2"))
+	(wire
+		(pts
+			(xy 175.26 119.38)
+			(xy 175.26 125.73))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "40fff8c4-e7c0-4dde-8876-bfc19b42851c"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 170.18 128.27 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "2b17d520-a613-4e4f-801c-aeaf13e6d776")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.18 128.27 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 175.26 125.73)
+			(xy 175.26 128.27))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "800a2536-4a65-4839-a534-4e4d68e6e46c"))
+	(wire
+		(pts
+			(xy 175.26 128.27)
+			(xy 170.18 128.27))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "a31c1468-9b5b-447e-9703-338ac3f53864"))
+	(wire
+		(pts
+			(xy 274.32 172.72)
+			(xy 266.7 172.72))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "0580e00f-9a41-4d68-a61f-ca05d3d46a7b"))
+	(wire
+		(pts
+			(xy 274.32 175.26)
+			(xy 271.78 175.26))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "0af11fc6-f5c9-4251-8a44-8940277d2e56"))
+	(wire
+		(pts
+			(xy 271.78 175.26)
+			(xy 271.78 172.72))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "a2e64016-098f-436e-8b47-f2b9985c6a1b"))
+	(junction
+		(at 271.78 172.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f8ad4edd-2438-4ca9-949e-32572ca3282a"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 266.7 172.72 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "eb10430a-e710-4927-a05c-25b21d5f2694")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 266.7 172.72 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 274.32 182.88)
+			(xy 269.24 182.88))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "8c467c5c-7c77-4e0c-9879-815604563ec6"))
+	(global_label "U3_PG"
+		(shape bidirectional)
+		(at 269.24 182.88 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "ac56b268-2160-444b-9029-ceca04dfa11a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 269.24 182.88 180)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 326.39 198.12)
+			(xy 322.58 198.12))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "e947f820-6a9a-493f-8c22-4903144bb5eb"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 322.58 198.12 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "b3b55dc1-9585-4e63-91e5-53054cf53d32")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 322.58 198.12 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 334.01 198.12)
+			(xy 339.09 198.12))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "306861dc-1ebb-4c68-93b6-6a99584610f2"))
+	(global_label "U3_PG"
+		(shape bidirectional)
+		(at 339.09 198.12 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "3988242d-ed5a-408b-9ae9-db14c6e334bc")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 339.09 198.12 0)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 294.64 172.72)
+			(xy 303.53 172.72))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "0c7bfa5a-5dd2-4cb6-9f25-d2fc34f9a477"))
+	(wire
+		(pts
+			(xy 311.15 172.72)
+			(xy 320.04 172.72))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "d1feca99-fdac-4e87-9895-579179de0970"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 320.04 172.72 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "b2331df6-39ba-483b-bc3d-355c10c98aa4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 320.04 172.72 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 294.64 175.26)
+			(xy 320.04 175.26))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "18464b5e-e303-41da-8fbb-7d4e489c0414"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 320.04 175.26 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "2a616ba7-7d00-45f4-88eb-4ee2e8f8dcea")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 320.04 175.26 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 294.64 177.8)
+			(xy 299.72 177.8))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "42e5bd4d-5228-4afe-b991-0ee0f6b54f0e"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 299.72 177.8 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "4e5a59a8-2697-401b-bda5-9fb459813efa")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 299.72 177.8 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 281.94 190.5)
+			(xy 281.94 193.04))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "7325f9c4-517e-4195-9324-6253d74c1c05"))
+	(wire
+		(pts
+			(xy 281.94 193.04)
+			(xy 276.86 193.04))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "43099c70-5916-46d4-a371-29f114cc4b0d"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 276.86 193.04 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "1942d8cc-08ed-4676-af95-5ad320e41132")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 276.86 193.04 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 284.48 190.5)
+			(xy 284.48 195.58))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "3567bee3-79bb-446e-bc03-ee355468e283"))
+	(wire
+		(pts
+			(xy 284.48 195.58)
+			(xy 276.86 195.58))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "3829c768-15dd-481d-b9b2-c539455a0e60"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 276.86 195.58 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "254d941a-7677-4281-b513-007233cb0974")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 276.86 195.58 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 287.02 190.5)
+			(xy 287.02 198.12))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "98e02f65-fb0e-41c2-8e62-ebc381edce1c"))
+	(wire
+		(pts
+			(xy 287.02 198.12)
+			(xy 292.1 198.12))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "24379fa5-5f7b-4c22-8e77-127701dfce24"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 292.1 198.12 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "ed055cd3-4721-4ea7-b798-505dc12df8d7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 292.1 198.12 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 248.92 176.53)
+			(xy 243.84 176.53))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "fe390ec2-c673-4034-9b49-134a6159eee6"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 243.84 176.53 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "6437f242-05ac-42c6-9a2b-e89bc2b86f8f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 243.84 176.53 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 248.92 184.15)
+			(xy 243.84 184.15))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "bc400028-9c2f-440f-bda7-bbb99d1abc3d"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 243.84 184.15 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "395d10e4-6ee8-4b01-85da-a7b0a7fba864")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 243.84 184.15 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 337.82 176.53)
+			(xy 342.9 176.53))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "5bc8039a-855f-4bec-bfa5-7a9c47584bd4"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 342.9 176.53 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "5aa6c809-e43d-4fe3-b66c-ea28217167ba")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 342.9 176.53 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 337.82 184.15)
+			(xy 342.9 184.15))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "65794604-63fa-43d5-84cc-93e0ac76f06f"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 342.9 184.15 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "1efbff63-7b4b-4bf6-9397-8c13b4123c45")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 342.9 184.15 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 354.33 172.72)
+			(xy 349.25 172.72))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "c0788cb1-d671-43b7-b62d-1b13a66fae0f"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 349.25 172.72 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "0056ad9a-73c9-4239-ac78-df6d30752d5e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 349.25 172.72 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 365.76 204.47)
+			(xy 361.95 204.47))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "35bfe91f-e3f1-4fa6-aeea-a3e4cd4abc0e"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 361.95 204.47 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "b0b968fb-6a22-4451-a051-2b6cd72ea518")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 361.95 204.47 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 373.38 204.47)
+			(xy 377.19 204.47))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "f4ee174f-ca51-42fc-ba9a-459e33623514"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 377.19 204.47 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "04b23788-7845-4550-969b-df3be53f7264")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 377.19 204.47 0)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify left)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 44.45 35.56)
+			(xy 44.45 41.91))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "59b86838-037d-4bd7-8eb6-2d367ef30761"))
+	(global_label "+5V_IN_RAW"
+		(shape bidirectional)
+		(at 39.37 44.45 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "6c9053c0-a7d0-4367-9062-ee28a7e908df")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 39.37 44.45 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 44.45 41.91)
+			(xy 44.45 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "d43405c9-6aba-48ce-b01f-f79cb22cea8e"))
+	(wire
+		(pts
+			(xy 44.45 44.45)
+			(xy 39.37 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "ff47f4f2-df5a-4ae0-b310-81661f9743cb"))
+	(wire
+		(pts
+			(xy 90.17 35.56)
+			(xy 90.17 41.91))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "7c35fcc0-b47c-4a22-b0ab-e09740b46975"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 85.09 44.45 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "c68159e1-a4fc-4149-aa58-2e81f3e0483a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 85.09 44.45 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 90.17 41.91)
+			(xy 90.17 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "2abc918a-c049-4b9f-ae33-1196eff9fdc0"))
+	(wire
+		(pts
+			(xy 90.17 44.45)
+			(xy 85.09 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "61c45392-2b23-4829-aa34-b4ec47faad34"))
+	(wire
+		(pts
+			(xy 224.79 35.56)
+			(xy 224.79 41.91))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "f3474feb-bff9-4aaa-a842-681c72b46c0d"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 219.71 44.45 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "c17d8c8d-5dd6-4e08-9821-c96b6fc43b35")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 219.71 44.45 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 224.79 41.91)
+			(xy 224.79 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "864cca36-e0c7-47ec-bace-3ae5dba6f470"))
+	(wire
+		(pts
+			(xy 224.79 44.45)
+			(xy 219.71 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "c7b3b963-33a8-48d2-bfee-60074d28845f"))
+	(wire
+		(pts
+			(xy 359.41 35.56)
+			(xy 359.41 41.91))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "f705e4b8-546b-4dbe-a704-2b22542cc730"))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 354.33 44.45 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "955a5449-e7b9-4a71-a6da-9e105f6bfec3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 354.33 44.45 180)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 359.41 41.91)
+			(xy 359.41 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "68a48d19-9cfd-4b05-823f-a4cd89b55878"))
+	(wire
+		(pts
+			(xy 359.41 44.45)
+			(xy 354.33 44.45))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "afcd24b2-216e-49f0-a3d4-4b77557c0c05"))
+	(symbol
+		(lib_id "Device:Fuse")
+		(at 60.96 69.85 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "19ddc761-4b5d-4fb5-8052-8f9ada101cf9")
+		(property "Reference" "F1"
+			(at 60.96 64.77 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))))
+		(property "Value" "1A 32V very-fast fuse"
+			(at 60.96 67.31 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" "Fuse:Fuse_0603_1608Metric"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/surface-mount-fuses/thin-film-chip-fuses/467/0467001"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"1 A, 32 V, very-fast 0603 thin-film fuse; selected for 5 V input secondary protection; verify inrush and clearing behavior on prototype"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "Littelfuse"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "0467001.NRHF"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C151139"
+			(at 60.96 69.85 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "64fd3c9b-aa87-45fc-91a7-d9b0434e5061"))
+		(pin "2"
+			(uuid "7c77b3d9-7167-4e07-82b9-46bc2c5baafb"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "F1")
+					(unit 1)))))
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 41.91 69.85 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "212a9daf-7d0f-40cc-8d4f-0b45a4375ebb")
+		(property "Reference" "J1"
+			(at 38.1 60.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "MKDS 1,5/2-5,08 1715721"
+			(at 38.1 63.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "ASH_Energy_Meter_RP2040:Phoenix_MKDS_1.5_2_5.08_1715721_LABELLED"
+			(at 41.91 69.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.phoenixcontact.com/de-de/produkte/leiterplattenklemme-mkds-15-2-508-1715721"
+			(at 41.91 69.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "Phoenix Contact MKDS 1,5/2-5,08 horizontal terminal, official landpattern/STEP, pin1 +5V, pin2 GND"
+			(at 41.91 69.85 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "Phoenix Contact"
+			(at 41.91 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "MKDS 1,5/2-5,08"
+			(at 41.91 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C5183929"
+			(at 41.91 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	(property "Phoenix_Article" "1715721"
+		(at 41.91 69.85 0)
+		(hide yes)
+		(show_name no)
+		(do_not_autoplace no)
+		(effects (font (size 1.27 1.27))))
+	(property "ASH_Verification" "OFFICIAL_KICAD_LANDPATTERN_AND_PHOENIX_STEP"
+		(at 41.91 69.85 0)
+		(hide yes)
+		(show_name no)
+		(do_not_autoplace no)
+		(effects (font (size 1.27 1.27))))
+		(pin "1"
+			(uuid "cd762957-7c83-4c30-9e52-6e3c522753aa"))
+		(pin "2"
+			(uuid "bbbeb385-fc39-443e-8352-339a662b1cab"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "J1")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:D_Zener")
+		(at 115.57 115.57 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "0fe5f1c7-dd40-4673-9964-c66bfa5c1b55")
+		(property "Reference" "D2"
+			(at 115.57 106.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))))
+		(property "Value" "P4SMAJ5.0A 5V TVS"
+			(at 115.57 109.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" "ASH_Energy_Meter_RP2040:D_SMA_K1_A2_Polarity"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C391580.html"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"P4SMAJ5.0A unidirectional 5 V TVS; cathode/pad 1 to +5V_SYS, anode/pad 2 to GND"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "PANJIT"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "P4SMAJ5.0A_R1_00001"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C391580"
+			(at 115.57 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "aab6fa8e-ae71-46a4-a139-30027fa762bc"))
+		(pin "2"
+			(uuid "94595019-172b-4760-b054-122652cb18aa"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "D2")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:C")
+		(at 144.78 115.57 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "3169d6e2-cbe8-4582-b04b-3e53ca17c776")
+		(property "Reference" "C1"
+			(at 150.28 114.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "100nF 16V X7R"
+			(at 150.28 116.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 144.78 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 144.78 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "100nF 16V X7R"
+			(at 144.78 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "YAGEO"
+			(at 144.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 144.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C14663"
+			(at 144.78 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "cc4d2bcc-88c6-48df-9f92-f16fba0434fa"))
+		(pin "2"
+			(uuid "5efb0a94-b919-4cfb-b3ee-97548130f182"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "C1")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:C_Polarized")
+		(at 175.26 115.57 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "0dddae4f-a1d7-4ae4-98e7-6ab1d838402a")
+		(property "Reference" "C2"
+			(at 180.76 114.27 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "47uF 10V"
+			(at 180.76 116.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+			(at 175.26 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 175.26 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "47uF 10V"
+			(at 175.26 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "VISHAY"
+			(at 175.26 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "MAL213638479E3"
+			(at 175.26 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C1596482"
+			(at 175.26 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "bdebed7e-c204-4083-b717-0f2aa8a7a318"))
+		(pin "2"
+			(uuid "3334b4d9-a378-4d80-8194-960f524edff7"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "C2")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:R")
+		(at 330.2 198.12 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "dd2c0895-a12b-469c-884c-4d4153d464f3")
+		(property "Reference" "R3"
+			(at 330.2 193.04 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))))
+		(property "Value" "100k"
+			(at 330.2 195.58 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 330.2 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
+			(at 330.2 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"100k pull-up from TPS62162 PG open-drain output to VOS/+3V3 per TI Figure 35"
+			(at 330.2 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "YAGEO"
+			(at 330.2 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "RC0603FR-07100KL"
+			(at 330.2 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C14675"
+			(at 330.2 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "f224407b-6cb4-4e52-a90b-58316b59a078"))
+		(pin "2"
+			(uuid "1d12c1d3-2668-4822-8708-30d8049cedf5"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "R3")
+					(unit 1)))))
+	(symbol
+		(lib_id "ASH_Energy_Meter_RP2040_Power:TPS62162DSG")
+		(at 284.48 180.34 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "f3ae730e-76bf-4a47-91f4-fde60f6d74b0")
+		(property "Reference" "U3"
+			(at 276.86 166.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "TPS62162DSGR"
+			(at 276.86 168.91 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"TPS62162 fixed 3.3V 1A synchronous buck; EN tied to VIN; FB tied to GND; VOS senses output capacitor; PG pulled up to VOS/+3V3 with 100k; PGND, AGND and EP explicitly tied to GND"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "Texas Instruments"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "TPS62162DSGR"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C40256"
+			(at 284.48 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "d2c13e13-03a2-4854-8fb2-3b134f83a783"))
+		(pin "2"
+			(uuid "914c2a40-573c-4093-81b7-489746e88ad5"))
+		(pin "3"
+			(uuid "3829497d-0e1c-4ee6-a8d8-1e8a82172947"))
+		(pin "4"
+			(uuid "850af685-a38f-442a-ab4b-cff373a35eab"))
+		(pin "5"
+			(uuid "7b6cf3ea-5af9-48ba-b999-60f10de1ba7a"))
+		(pin "6"
+			(uuid "ef7935e9-ac0f-41ba-895c-7244689f469b"))
+		(pin "7"
+			(uuid "fced070d-90bb-4b6d-88e3-88ae006b33cb"))
+		(pin "8"
+			(uuid "8bb89280-ddba-4473-87e0-e8e98d793310"))
+		(pin "9"
+			(uuid "21dfda2b-0165-4c6a-9752-6c66e9a0a7e9"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "U3")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:C")
+		(at 248.92 180.34 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "921fb988-85d1-43b2-bf27-8efb11a33aba")
+		(property "Reference" "C6"
+			(at 254.42 179.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "10uF 16V X7R"
+			(at 254.42 181.64 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C326595.html"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "TPS62162 input capacitor; place directly at VIN/PGND"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "YAGEO"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "CC0805KKX7R7BB106"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C326595"
+			(at 248.92 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "e1428864-5a05-4aef-af18-f707f7279e0c"))
+		(pin "2"
+			(uuid "b3b07593-b7d7-43b5-a20d-4663ca1276cb"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "C6")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:C")
+		(at 337.82 180.34 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "622730c0-aa28-44a2-a8c2-a5e2a76d09c2")
+		(property "Reference" "C7"
+			(at 343.32 179.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "22uF 10V X7R"
+			(at 343.32 181.64 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C907991.html"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"TPS62162 output capacitor; effective capacitance >=10uF; place at L2/VOS return"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "Murata"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "GRM21BZ71A226ME15L"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C907991"
+			(at 337.82 180.34 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "aba2e504-5e62-42fc-b014-e2bb3eb5faf0"))
+		(pin "2"
+			(uuid "59bee145-d727-49e9-90c1-29c50fe6b42d"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "C7")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:L")
+		(at 307.34 172.72 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "5403bb09-9f93-441f-b4f9-dc65527ed515")
+		(property "Reference" "L2"
+			(at 307.34 167.64 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))))
+		(property "Value" "2.2uH 2A FNR3015S2R2MT"
+			(at 307.34 170.18 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" "Inductor_SMD:L_Changjiang_FNR3015S"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C167747.html"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"2.2uH shielded power inductor, 2A rated, 2A saturation, 78mOhm DCR, 3.0x3.0x1.5mm"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "Changjiang Microelectronics"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "MPN" "FNR3015S2R2MT"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "LCSC" "C167747"
+			(at 307.34 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "4ea0f816-bbfe-442a-a2f3-768086ea2003"))
+		(pin "2"
+			(uuid "592aaaaa-61fc-439a-9fda-b0d4dc01559d"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "L2")
+					(unit 1)))))
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 354.33 172.72 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "60601b1e-1cbf-46f9-b1a5-be2fc93a337f")
+		(property "Reference" "#FLG01"
+			(at 354.33 174.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Value" "PWR_FLAG"
+			(at 354.33 177.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" ""
+			(at 354.33 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 354.33 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "ERC source declaration for +3V3 after L2; no physical component"
+			(at 354.33 172.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "1678d01b-677a-4168-b558-fdbbf36dec23"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "#FLG01")
+					(unit 1)))))
+	(symbol
+		(lib_id "Device:D_Zener")
+		(at 369.57 204.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "646146bb-4c65-4158-addb-4d184a9184da")
+		(property "Reference" "D5"
+			(at 369.57 195.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))))
+		(property "Value" "SMLVT3V3"
+			(at 369.57 198.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" "ASH_Energy_Meter_RP2040:D_SMB_K1_A2_Polarity"
+			(at 369.57 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "https://www.st.com/en/protections-and-emi-filters/smlvt3v3.html"
+			(at 369.57 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description"
+			"SMLVT3V3 unidirectional TVS; pin/pad 1 cathode (marked end) to +3V3, pin/pad 2 anode to GND"
+			(at 369.57 204.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "STMicroelectronics"
+			(at 369.57 204.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "SMLVT3V3"
+			(at 369.57 204.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C283619"
+			(at 369.57 204.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "2ae45126-8d4a-4f97-a4a1-f341ff46f69e"))
+		(pin "2"
+			(uuid "198e6ff4-b77d-47e2-a80b-ad4c909c2ab4"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "D5")
+					(unit 1)))))
+	(symbol
+		(lib_id "Connector:TestPoint_Flag")
+		(at 44.45 35.56 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "735fe74d-5475-4625-ac49-e8ac78bf39bf")
+		(property "Reference" "TP4"
+			(at 49.95 34.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "+5V_IN_RAW TEST/FLAG"
+			(at 49.95 36.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 44.45 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 44.45 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "+5V_IN_RAW TEST/FLAG"
+			(at 44.45 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "6212d5e9-a50c-44bf-ab29-0585680d60f3"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "TP4")
+					(unit 1)))))
+	(symbol
+		(lib_id "Connector:TestPoint_Flag")
+		(at 90.17 35.56 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "c9f7b7c4-1a84-4c76-9ad2-f5e106e1138c")
+		(property "Reference" "TP5"
+			(at 95.67 34.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "+5V_SYS TEST/FLAG"
+			(at 95.67 36.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 90.17 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 90.17 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "+5V_SYS TEST/FLAG"
+			(at 90.17 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "cfba850f-34bf-426a-b94b-fed7296333c0"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "TP5")
+					(unit 1)))))
+	(symbol
+		(lib_id "Connector:TestPoint_Flag")
+		(at 224.79 35.56 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "2fe2e5ee-7082-4ca3-a237-29a5ac692e73")
+		(property "Reference" "TP8"
+			(at 230.29 34.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "GND TEST/FLAG"
+			(at 230.29 36.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 224.79 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 224.79 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "GND TEST/FLAG"
+			(at 224.79 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "3bd1bded-e5c7-4117-a329-36ca156f066b"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "TP8")
+					(unit 1)))))
+	(symbol
+		(lib_id "Connector:TestPoint_Flag")
+		(at 359.41 35.56 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "723340f6-c2c7-4b70-9519-297c75408da7")
+		(property "Reference" "TP11"
+			(at 364.91 34.26 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.95 0.95))
+				(justify left)))
+		(property "Value" "+3V3 TEST/FLAG"
+			(at 364.91 36.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))
+				(justify left)))
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 359.41 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 359.41 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "VREG_AVDD TEST/FLAG"
+			(at 359.41 35.56 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "d2a716aa-dd89-45e5-a1a6-e78d04ac9d1f"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "TP11")
+					(unit 1)))))
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 90.17 44.45 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "bf19872b-b14c-44d1-b1c5-dc53969f471a")
+		(property "Reference" "#FLG02"
+			(at 90.17 46.36 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Value" "PWR_FLAG"
+			(at 90.17 49.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" ""
+			(at 90.17 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 90.17 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "ERC source declaration; no physical component"
+			(at 90.17 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "470f5d71-fdd8-4830-946d-24d9ca03d299"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "#FLG02")
+					(unit 1)))))
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 224.79 44.45 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "251c6a96-aa59-40f5-b4c8-df371576d2c8")
+		(property "Reference" "#FLG03"
+			(at 224.79 46.36 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Value" "PWR_FLAG"
+			(at 224.79 49.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.78 0.78))))
+		(property "Footprint" ""
+			(at 224.79 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 224.79 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "ERC source declaration; no physical component"
+			(at 224.79 44.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(pin "1"
+			(uuid "96490270-515c-4941-8c83-a935996f675d"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "#FLG03")
+					(unit 1)))))
+	(embedded_fonts no)
+	(text "STATUS LEDs"
+		(exclude_from_sim no)
+		(at 261.62 202.0 0)
+		(effects
+			(font
+				(size 1.1 1.1)
+				(thickness 0.2)
+				(bold yes))
+			(justify left bottom))
+		(uuid "5722bfa5-fac1-4c53-ae6b-6cc3e5ea3345"))
+	(global_label "+5V_SYS"
+		(shape bidirectional)
+		(at 261.62 220.98 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "e5c46659-2bc2-48d3-8307-ea2945e1f71e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 261.62 220.98 180)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 261.62 220.98)
+			(xy 295.91 220.98))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "c78025dd-9738-4998-954a-2d1b7918367c"))
+	(symbol
+		(lib_id "Device:R")
+		(at 299.72 220.98 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "5c07233d-6a85-4102-93e0-73d4208564fc")
+		(property "Reference" "R145"
+			(at 299.72 218.8 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.85 0.85))))
+		(property "Value" "2.2k"
+			(at 299.72 225.2 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.72 0.72))))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 299.72 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 299.72 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "5-V system status LED resistor"
+			(at 299.72 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "YAGEO"
+			(at 299.72 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "RC0603FR-072K2L"
+			(at 299.72 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C114662"
+			(at 299.72 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "5f95174f-ba3b-4418-88fd-430421a26cb4"))
+		(pin "2"
+			(uuid "8accd4b1-cd2c-4f15-8ee2-5bb0db22c31b"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "R145")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 303.53 220.98)
+			(xy 313.69 220.98))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "adcf4684-445f-49a0-bf02-06a781cb1509"))
+	(symbol
+		(lib_id "Device:LED")
+		(at 317.5 220.98 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "638ea376-55a9-427d-b0f3-d8f8cb8d035a")
+		(property "Reference" "D24"
+			(at 317.5 218.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.85 0.85))))
+		(property "Value" "GREEN"
+			(at 317.5 225.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.72 0.72))))
+		(property "Footprint" "ASH_Energy_Meter_RP2040:LED_0603_K1_A2_Polarity"
+			(at 317.5 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 317.5 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "Green indicator for +5V_SYS after TPS2117; Verified polarity: symbol pin 1 = K, footprint pad 1 = K; symbol pin 2 = A, footprint pad 2 = A."
+			(at 317.5 220.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "EVERLIGHT"
+			(at 317.5 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "19-219/GHC-YR2T1B5Y/3T"
+			(at 317.5 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C2994781"
+			(at 317.5 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "7ec6aded-7b67-4363-a2f5-c942656327f7"))
+		(pin "2"
+			(uuid "cef929aa-6dc5-4506-a5c9-e3fec6dfae4a"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "D24")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 321.31 220.98)
+			(xy 336.55 220.98))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "2f83821e-5b29-4242-bae8-1d439790389f"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 336.55 220.98 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "63daf28a-9f18-432f-913d-e8307fc22e66")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 336.55 220.98 0)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify left)
+				(hide yes))))
+	(global_label "+3V3"
+		(shape bidirectional)
+		(at 261.62 231.14 180)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify right))
+		(uuid "da807d2e-8995-47ed-a5e4-64b33c294c47")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 261.62 231.14 180)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify right)
+				(hide yes))))
+	(wire
+		(pts
+			(xy 261.62 231.14)
+			(xy 295.91 231.14))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "dd64d7fc-8c1c-46e7-8b46-1551535650ba"))
+	(symbol
+		(lib_id "Device:R")
+		(at 299.72 231.14 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "49a6bca6-9f76-4024-b974-04eaefab3b54")
+		(property "Reference" "R146"
+			(at 299.72 229.8 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.85 0.85))))
+		(property "Value" "1.0k"
+			(at 299.72 236.2 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.72 0.72))))
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 299.72 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 299.72 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "3.3-V system status LED resistor"
+			(at 299.72 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "YAGEO"
+			(at 299.72 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "RC0603FR-071KL"
+			(at 299.72 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C22548"
+			(at 299.72 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "96dc6dd9-964f-47e6-9b6b-691a2782555f"))
+		(pin "2"
+			(uuid "8ec422df-bd99-465a-84fd-63f8f7679d03"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "R146")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 303.53 231.14)
+			(xy 313.69 231.14))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "dc92557c-092a-41cc-a83d-68ee1123ac04"))
+	(symbol
+		(lib_id "Device:LED")
+		(at 317.5 231.14 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "716fb6a9-ca1e-4be7-a5ee-87d5dc555f22")
+		(property "Reference" "D25"
+			(at 317.5 229.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.85 0.85))))
+		(property "Value" "GREEN"
+			(at 317.5 236.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.72 0.72))))
+		(property "Footprint" "ASH_Energy_Meter_RP2040:LED_0603_K1_A2_Polarity"
+			(at 317.5 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Datasheet" "~"
+			(at 317.5 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Description" "Green indicator for regulated +3V3; Verified polarity: symbol pin 1 = K, footprint pad 1 = K; symbol pin 2 = A, footprint pad 2 = A."
+			(at 317.5 231.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 0.7 0.7))
+				(hide yes)))
+		(property "Manufacturer" "EVERLIGHT"
+			(at 317.5 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "MPN" "19-219/GHC-YR2T1B5Y/3T"
+			(at 317.5 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(property "LCSC" "C2994781"
+			(at 317.5 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27))))
+		(pin "1"
+			(uuid "bb7a10d4-835f-4c8e-883a-dbfb532d663d"))
+		(pin "2"
+			(uuid "7256fe9a-d899-46ed-9d84-dfb276a82599"))
+		(instances
+			(project "ASH_Energy_Meter_RP2040"
+				(path "/2d0bfc94-c2ec-499c-bed9-995a5fdc7069/00000000-0000-0000-0000-000066000001"
+					(reference "D25")
+					(unit 1)))))
+	(wire
+		(pts
+			(xy 321.31 231.14)
+			(xy 336.55 231.14))
+		(stroke
+			(width 0)
+			(type solid))
+		(uuid "133e09cc-03cc-4430-ab0c-dccac1726c7b"))
+	(global_label "GND"
+		(shape bidirectional)
+		(at 336.55 231.14 0)
+		(fields_autoplaced no)
+		(effects
+			(font
+				(size 0.72 0.72))
+			(justify left))
+		(uuid "675746ce-73bc-4ded-9795-444781f16193")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 336.55 231.14 0)
+			(effects
+				(font
+					(size 0.72 0.72))
+				(justify left)
+				(hide yes)))))
