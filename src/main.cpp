@@ -12,6 +12,7 @@
 #include <hardware/clocks.h>
 #include <pico/unique_id.h>
 #include <pico/bootrom.h>
+#include <pico/rand.h>
 #include <ctype.h>
 
 // Derived from RC0.6.58 U1/U7/U5/U6 nets, NOT the other Energy Meter project.
@@ -20,7 +21,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.6.5";
+static const char* marker="EM-HA-FU-0.7.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -379,9 +380,9 @@ static void config_set(char* input){
   config_dirty=true;
   Serial.println("CFG UPDATED RAM_ONLY");
 }
-static void config_save(){
-  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return;}
-  if(!config_dirty&&config_revision){Serial.println("CFG UNCHANGED");return;}
+static bool config_save(){
+  if(polling_enabled){Serial.println("ERR CFG_STOP_POLL_FIRST");return false;}
+  if(!config_dirty&&config_revision){Serial.println("CFG UNCHANGED");return true;}
   SavedConfig c={};
   c.magic=CONFIG_MAGIC;c.schema=CONFIG_SCHEMA;c.count=CONFIG_SLOTS;c.revision=config_revision+1;
   for(unsigned i=0;i<CONFIG_SLOTS;i++){
@@ -391,11 +392,95 @@ static void config_save(){
   }
   c.crc32=cfg_crc(reinterpret_cast<const uint8_t*>(&c),offsetof(SavedConfig,crc32));
   EEPROM.put(0,c);
-  if(!EEPROM.commit()){Serial.println("ERR CFG_FLASH_SAVE");return;}
+  if(!EEPROM.commit()){Serial.println("ERR CFG_FLASH_SAVE");return false;}
   SavedConfig verify={};EEPROM.get(0,verify);
-  if(!config_valid(verify)||verify.revision!=c.revision){Serial.println("ERR CFG_VERIFY");return;}
+  if(!config_valid(verify)||verify.revision!=c.revision){Serial.println("ERR CFG_VERIFY");return false;}
   config_revision=c.revision;config_dirty=false;
   Serial.print("CFG SAVED rev=");Serial.println(config_revision);
+  return true;
+}
+
+
+// Configuration changes require one-time 64-bit unlock code physically obtained
+// via the RP2040 USB serial port. No password is served by HTTP and no permanent
+// LAN admin password is stored. Plain HTTP is only appropriate on trusted LANs.
+static char web_pin[17]={0};
+static uint32_t web_pin_expires=0;
+static uint8_t web_pin_failures=0;
+static void web_unlock(){
+  uint32_t a=get_rand_32(),b=get_rand_32();
+  snprintf(web_pin,sizeof(web_pin),"%08lX%08lX",(unsigned long)a,(unsigned long)b);
+  web_pin_expires=millis()+120000;
+  web_pin_failures=0;
+  Serial.print("WEB_CONFIG_CODE ");Serial.print(web_pin);
+  Serial.println(" (single use, 120s; HTTP is not encrypted)");
+}
+static bool utf8_name_valid(const char* name){
+  const unsigned char* p=(const unsigned char*)name;
+  size_t len=strlen(name);
+  if(!len || len>=sizeof(devices[0].name))return false;
+  for(size_t i=0;i<len;){
+    unsigned char c=p[i];
+    if(c<0x20||c==0x7f||c=='<'||c=='>'||c=='&'||c=='"'||c=='\\')return false;
+    if(c<0x80){i++;continue;}
+    unsigned n=(c>=0xc2&&c<=0xdf)?2:(c>=0xe0&&c<=0xef)?3:(c>=0xf0&&c<=0xf4)?4:0;
+    if(!n||i+n>len)return false;
+    for(unsigned j=1;j<n;j++)if((p[i+j]&0xc0)!=0x80)return false;
+    // disallow overlong, surrogates, > U+10FFFF.
+    if(n==3 && ((c==0xe0&&p[i+1]<0xa0)||(c==0xed&&p[i+1]>=0xa0)))return false;
+    if(n==4 && ((c==0xf0&&p[i+1]<0x90)||(c==0xf4&&p[i+1]>=0x90)))return false;
+    i+=n;
+  }
+  return true;
+}
+static const char* web_update_config(char* body){
+  char* pin=body;
+  char* slot_s=strchr(pin,'\n');if(!slot_s)return "format";
+  *slot_s++=0;
+  char* slave_s=strchr(slot_s,'\n');if(!slave_s)return "format";
+  *slave_s++=0;
+  char* type=strchr(slave_s,'\n');if(!type)return "format";
+  *type++=0;
+  char* name=strchr(type,'\n');if(!name)return "format";
+  *name++=0;
+  if(!web_pin[0] || int32_t(millis()-web_pin_expires)>=0 || web_pin_failures>=5)return "locked";
+  // Compare entire 16-hex-character code in constant time.
+  unsigned diff=strlen(pin)^16u;
+  for(unsigned i=0;i<16;i++)diff|=((unsigned char)pin[i < strlen(pin)?i:strlen(pin)]^(unsigned char)web_pin[i]);
+  if(diff){
+    if(++web_pin_failures>=5)web_pin[0]=0;
+    return "code";
+  }
+  char* end=nullptr;
+  unsigned long sl=strtoul(slot_s,&end,10);if(!end||*end||sl<1||sl>CONFIG_SLOTS)return "slot";
+  unsigned long id=strtoul(slave_s,&end,10);if(!end||*end||id<1||id>247)return "slave";
+  bool ws=strcmp(type,"ws")==0;
+  if(!ws&&strcmp(type,"dac"))return "type";
+  if(!utf8_name_valid(name))return "name";
+  for(unsigned i=0;i<CONFIG_SLOTS;i++)if(i!=sl-1 && devices[i].id==id)return "duplicate";
+  DeviceCache& dev=devices[sl-1];
+  uint8_t old_id=dev.id;bool old_ws=dev.ws100;char old_name[40]={0};
+  memcpy(old_name,dev.name,sizeof(old_name));
+  bool was_polling=polling_enabled;
+  polling_enabled=false; // quiesce bus and protect flash write
+  dev.id=uint8_t(id);dev.ws100=ws;
+  memset(dev.name,0,sizeof(dev.name));memcpy(dev.name,name,strlen(name));
+  config_dirty=true;
+  bool saved=config_save();
+  if(!saved){
+    dev.id=old_id;dev.ws100=old_ws;memcpy(dev.name,old_name,sizeof(old_name));
+    config_dirty=false;
+    polling_enabled=was_polling;
+    return "flash";
+  }
+  // Changing a display name must not invalidate previously sampled values.
+  if(old_id!=dev.id || old_ws!=dev.ws100){
+    for(auto& reading:dev.readings)reading=Reading();
+    dev.successes=dev.failures=0;
+  }
+  polling_enabled=was_polling;
+  web_pin[0]=0;web_pin_expires=0;
+  return nullptr;
 }
 
 static constexpr meters::Field dac_candidates[2]={
@@ -504,34 +589,110 @@ static void json_measurements(EthernetClient& c){
   c.println("]}");
 }
 static const char webpage[] PROGMEM=R"html(<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Energy Meter HA-FU</title>
-<style>body{font:16px system-ui;background:#101820;color:#f4f4f4;margin:2em auto;max-width:980px;padding:0 1em}
-section{background:#1d2b37;padding:1em;border-radius:12px;margin:1em 0}
-table{width:100%;border-collapse:collapse}td,th{padding:.35em;border-bottom:1px solid #53606a;text-align:left}
-small{color:#c3d0db} .bad{color:#f7b685}</style></head>
-<body><h1>Energy Meter HA-FU</h1>
-<p>Nur lesen - Messwerte aus dem RP2040-RAM - Aktualisierung alle 10 Sekunden</p>
-<p id="info">Lade Messwerte ...</p>
-<main id="meters"></main>
-<section id="configuration"><h2>Zaehler-Konfiguration</h2>
-<p id="cfg-info">Lade Konfiguration ...</p>
-<table><thead><tr><th>Slot</th><th>Name</th><th>Slave-ID</th><th>Treiber</th></tr></thead><tbody id="cfg-rows"></tbody></table>
-<small>Derzeit aus Sicherheitsgruenden nur lesbar. Lokale Aenderungen ueber USB: cfg set, cfg save.</small>
-</section>
-<small>Die Namen und DAC1100-Messwerte sind derzeit vorlaeufig. Konfiguration und WebSocket folgen.</small>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Meter HA-FU · Messwerte</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1721;--panel:#1b2b39;--edge:#375163;--text:#eaf1f5;--muted:#a9bdc9;--accent:#69dbba;--amber:#f6cb80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:20px}header{padding-top:36px}
+h1{font-size:clamp(23px,3vw,34px);margin:0 0 3px}h2{font-size:19px;margin:0 0 13px}h3{font-size:16px;margin:0 0 8px}
+p{margin:7px 0;color:var(--muted)}small{font-size:12px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:13px;padding:20px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+table{width:100%;border-collapse:collapse;line-height:1.55}td,th{padding:9px 5px;text-align:left;border-bottom:1px solid #354c5b}th{font-weight:600;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}th.num{text-align:right}
+.state{font-weight:600;color:var(--accent)}.warn{color:var(--amber)}
+.sub{color:var(--muted);font-size:13px}.eyebrow{letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--accent)}
+input,select,button{font:inherit;border:1px solid #657e8d;border-radius:8px;padding:8px;background:#101d29;color:#fff;max-width:100%}
+button{background:#206f64;border-color:#29917e;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}input:focus,select:focus,button:focus{outline:2px solid #7cdcca;outline-offset:2px}
+.configtable{overflow-x:auto}.configtable table{min-width:720px}
+input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;width:250px}
+.info{padding:12px;border:1px solid var(--edge);border-radius:8px;margin:12px 0}
+#message{min-height:1.5em;color:var(--amber)}
+</style></head>
+<body>
+<header><div class="eyebrow">RP2040 · RS485 / Modbus RTU</div>
+<h1>Energy Meter HA-FU</h1>
+<p>Vier Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
+<p class="info" id="status">Verbindung wird aufgebaut …</p></header>
+<main><h2>Aktuelle Messwerte</h2><div id="meters" class="grid"></div>
+<section class="card" id="configuration"><h2>Geräte konfigurieren</h2>
+<p>Namen, Modbus-Adresse und Zählertyp ändern. Die Adresse am Zähler selbst bleibt unverändert. Änderungen werden im RP2040-Flash gespeichert.</p>
+<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Slave-ID</th><th>Zählertyp</th><th>Aktion</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
+<p class="sub" id="cfg-info">Konfiguration wird geladen …</p>
+<div class="info"><h3>Schreibfreigabe</h3>
+<p>Auf dem LLO Desktop Agent in der USB-Konsole <code>cfg web unlock</code> eingeben. Den angezeigten 16-stelligen Einmalcode hier einsetzen. Er gilt nur einmal und maximal 120 Sekunden.</p>
+<label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
+<p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
+<p id="message" aria-live="polite"></p></div>
+<small>Derzeit maximal vier Geräte. DAC1100 V2 ist noch in technischer Prüfung. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+</section></main>
+<footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
 <script>
+const labels={
+ voltage_v:['Spannung','V'],current_a:['Strom','A'],active_power_w:['Wirkleistung','W'],
+ apparent_power_va:['Scheinleistung','VA'],reactive_power_var:['Blindleistung','var'],
+ frequency_hz:['Netzfrequenz','Hz'],power_factor:['Leistungsfaktor',''],
+ energy_import_kwh:['Energiebezug','kWh'],energy_export_kwh:['Energieeinspeisung','kWh'],
+ voltage_candidate_v:['Spannung (vorläufig)','V'],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz']
+};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let settingsRevision=-1,settingsInitialized=false;
+async function getJSON(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+function renderMeters(dev,dat){
+ const names=new Map(dev.devices.map(d=>[d.slave_id,d.name]));
+ document.getElementById('meters').innerHTML=dat.devices.map(d=>{
+  const name=names.get(d.slave_id)||('Zähler '+d.slave_id);
+  const fields=Object.entries(d.fields).map(([k,v])=>{
+   const labelUnit=labels[k]||[k,''],label=labelUnit[0],unit=labelUnit[1];
+   const state=v.status==='ok'?'Aktuell':v.status==='stale'?'Veraltet':'Noch kein Wert';
+   const val=v.value===null?'–':Number(v.value).toLocaleString('de-DE',{maximumFractionDigits:3})+(unit?' '+unit:'');
+   const age=v.age_ms===null?'':' · '+Math.round(v.age_ms/1000)+' s alt';
+   return '<tr><td>'+esc(label)+'</td><td class="num">'+esc(val)+'</td><td class="'+(v.status==='ok'?'state':'warn')+'">'+state+age+'</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>'+esc(name)+'</h2><p class="sub">Modbus-Adresse '+d.slave_id+
+    (Object.keys(d.fields).some(x=>x.includes('candidate'))?' · Registerzuordnung in Prüfung':'')+
+    '</p><table><thead><tr><th>Messgröße</th><th class="num">Messwert</th><th>Status</th></tr></thead><tbody>'+fields+'</tbody></table></section>';
+ }).join('');
+}
+function renderSettings(cfg){
+ settingsRevision=cfg.revision;settingsInitialized=true;
+ document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Slots';
+ document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr data-slot="'+(i+1)+'">'+
+  '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
+  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
+  '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2 (vorläufig)</option></select></td>'+
+  '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
+}
 async function tick(){
  try{
-  const [dev,dat,cfg]=await Promise.all([fetch('/api/v1/devices').then(r=>r.json()),fetch('/api/v1/measurements').then(r=>r.json()),fetch('/api/v1/config').then(r=>r.json())]);
-  document.getElementById('info').textContent='Gateway aktiv - Uptime '+Math.round(dat.uptime_ms/1000)+' s - Polling '+(dat.polling?'aktiv':'pausiert');
-  document.getElementById('cfg-info').textContent='Schema '+cfg.schema_version+' / Revision '+cfg.revision+' / '+(cfg.read_only?'Schreibgeschuetzt':'Bearbeitbar');
-  document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(d.name)+'</td><td>'+d.slave_id+'</td><td>'+esc(d.driver_type)+'</td></tr>').join('');
-  document.getElementById('meters').innerHTML=dat.devices.map((d,i)=>'<section><h2>'+esc(dev.devices[i].name)+' � ID '+d.slave_id+'</h2><table><tr><th>Messgroesse</th><th>Wert</th><th>Status</th></tr>'+
-   Object.entries(d.fields).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+(v.value===null?'�':v.value)+'</td><td class="'+(v.status==='ok'?'':'bad')+'">'+esc(v.status)+(v.age_ms===null?'':', '+Math.round(v.age_ms/1000)+' s')+'</td></tr>').join('')+'</table></section>').join('');
- }catch(e){document.getElementById('info').textContent='Keine HTTP-Verbindung: '+e.message;}
+  const [dev,dat,cfg]=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);
+  document.getElementById('status').textContent='Verbunden · Gerätelaufzeit '+Math.round(dat.uptime_ms/1000)+' s · Modbus '+(dat.polling?'aktiv':'pausiert');
+  renderMeters(dev,dat);
+  if(!settingsInitialized||(!document.querySelector('#cfg-rows :focus')&&settingsRevision!==cfg.revision))renderSettings(cfg);
+ }catch(e){document.getElementById('status').textContent='Verbindung gestört: '+e.message;}
 }
+document.getElementById('cfg-rows').addEventListener('click',async e=>{
+ const btn=e.target.closest('button.save');if(!btn)return;
+ const row=btn.closest('tr'),slot=btn.dataset.slot,pin=document.getElementById('pin'),msg=document.getElementById('message');
+ const id=row.querySelector('input.slave').value,name=row.querySelector('input.name').value.trim(),type=row.querySelector('select.type').value;
+ if(!/^[A-Fa-f0-9]{16}$/.test(pin.value)){msg.textContent='Bitte zuerst einen gültigen USB-Einmalcode eingeben.';return;}
+ if(!name||new TextEncoder().encode(name).length>=40){msg.textContent='Anzeigename muss 1 bis 39 UTF-8-Bytes lang sein.';return;}
+ if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247){msg.textContent='Slave-ID muss zwischen 1 und 247 liegen.';return;}
+ btn.disabled=true;msg.textContent='Speichere die Gerätekonfiguration …';
+ try{
+  const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8'},
+     body:[pin.value.toUpperCase(),slot,id,type,name].join('\n'),cache:'no-store'});
+  const data=await r.json();pin.value='';
+  if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
+  msg.textContent='Gespeichert im RP2040-Flash · Revision '+data.revision;
+  renderSettings(await getJSON('/api/v1/config'));await tick();
+ }catch(err){msg.textContent='Speichern nicht möglich: '+err.message;}
+ finally{btn.disabled=false;}
+});
 tick();setInterval(tick,10000);
 </script></body></html>)html";
 static void http_service(){
@@ -545,20 +706,56 @@ static void http_service(){
   }
   if(!n){c.stop();return;}
   bool get=strncmp(req,"GET ",4)==0;
-  if(!get){http_headers(c,"text/plain",405);c.println("Read-only API");c.stop();return;}
+  bool post=strncmp(req,"POST /api/v1/config ",20)==0;
+  if(post){
+    // Consume a bounded number of headers. No chunked uploads.
+    size_t body_len=0;unsigned header_bytes=0;bool header_end=false;
+    while(c.connected() && uint32_t(millis()-t)<800 && header_bytes<1024){
+      char header[144]={0};size_t hn=0;
+      while(c.connected() && uint32_t(millis()-t)<800 && hn<sizeof(header)-1){
+        if(!c.available()){delay(1);continue;}
+        char ch=c.read();header_bytes++;
+        if(ch=='\n')break;
+        if(ch!='\r')header[hn++]=ch;
+      }
+      if(!hn){header_end=true;break;}
+      if(!strncasecmp(header,"Content-Length:",15)){
+        const char* p=header+15;while(*p==' ')p++;
+        char* end=nullptr;unsigned long v=strtoul(p,&end,10);
+        if(!end||*end||v>180){body_len=0;break;}body_len=v;
+      }
+    }
+    if(!header_end||!body_len){http_headers(c,"application/json",405);c.println("{\"ok\":false,\"error\":\"body\"}");c.stop();return;}
+    char body[181]={0};size_t bn=0;uint32_t bt=millis();
+    while(c.connected() && bn<body_len && uint32_t(millis()-bt)<900){
+      if(c.available())body[bn++]=char(c.read());else delay(1);
+    }
+    if(bn!=body_len){http_headers(c,"application/json",405);c.println("{\"ok\":false,\"error\":\"short_body\"}");c.stop();return;}
+    const char* problem=web_update_config(body);
+    if(problem){
+      c.println("HTTP/1.1 403 Forbidden");c.println("Content-Type: application/json; charset=utf-8");
+      c.println("Cache-Control: no-store");c.println("Connection: close");c.println();
+      c.print("{\"ok\":false,\"error\":\"");c.print(problem);c.println("\"}");
+    }else{
+      http_headers(c,"application/json; charset=utf-8");
+      c.print("{\"ok\":true,\"revision\":");c.print(config_revision);c.println("}");
+    }
+    c.flush();c.stop();return;
+  }
+  if(!get){http_headers(c,"text/plain",405);c.println("Read-only API except locally unlocked config");c.stop();return;}
   const char* route=req+4;
   if(strncmp(route,"/api/v1/measurements ",21)==0){http_headers(c,"application/json; charset=utf-8");json_measurements(c);}
   else if(strncmp(route,"/api/v1/config ",15)==0){
     http_headers(c,"application/json; charset=utf-8");
     c.print("{\"schema_version\":1,\"revision\":");c.print(config_revision);
-    c.print(",\"read_only\":true,\"max_devices\":4,\"devices\":");
+    c.print(",\"read_only\":false,\"requires_usb_unlock\":true,\"max_devices\":4,\"devices\":");
     json_devices_array(c);
     c.println("}");
   }
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.5\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.7.1\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -779,6 +976,7 @@ static void command(char* cmd){
     Serial.print(" dhcp_attempts=");Serial.println(dhcp_attempts);
     return;
   }
+  if(!strcmp(cmd,"cfg web unlock")){web_unlock();return;}
   if(!strcmp(cmd,"cfg list")){config_list();return;}
   if(!strncmp(cmd,"cfg set ",8)){config_set(cmd);return;}
   if(!strcmp(cmd,"cfg save")){config_save();return;}

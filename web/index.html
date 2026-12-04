@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Meter HA-FU · Messwerte</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1721;--panel:#1b2b39;--edge:#375163;--text:#eaf1f5;--muted:#a9bdc9;--accent:#69dbba;--amber:#f6cb80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:20px}header{padding-top:36px}
+h1{font-size:clamp(23px,3vw,34px);margin:0 0 3px}h2{font-size:19px;margin:0 0 13px}h3{font-size:16px;margin:0 0 8px}
+p{margin:7px 0;color:var(--muted)}small{font-size:12px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:13px;padding:20px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+table{width:100%;border-collapse:collapse;line-height:1.55}td,th{padding:9px 5px;text-align:left;border-bottom:1px solid #354c5b}th{font-weight:600;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}th.num{text-align:right}
+.state{font-weight:600;color:var(--accent)}.warn{color:var(--amber)}
+.sub{color:var(--muted);font-size:13px}.eyebrow{letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--accent)}
+input,select,button{font:inherit;border:1px solid #657e8d;border-radius:8px;padding:8px;background:#101d29;color:#fff;max-width:100%}
+button{background:#206f64;border-color:#29917e;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}input:focus,select:focus,button:focus{outline:2px solid #7cdcca;outline-offset:2px}
+.configtable{overflow-x:auto}.configtable table{min-width:720px}
+input.name{width:230px}input.slave{width:80px}input.pin{letter-spacing:.07em;width:250px}
+.info{padding:12px;border:1px solid var(--edge);border-radius:8px;margin:12px 0}
+#message{min-height:1.5em;color:var(--amber)}
+</style></head>
+<body>
+<header><div class="eyebrow">RP2040 · RS485 / Modbus RTU</div>
+<h1>Energy Meter HA-FU</h1>
+<p>Vier Energiezähler · automatischer Abruf alle 10 Sekunden · Live-Daten aus dem Gerätespeicher</p>
+<p class="info" id="status">Verbindung wird aufgebaut …</p></header>
+<main><h2>Aktuelle Messwerte</h2><div id="meters" class="grid"></div>
+<section class="card" id="configuration"><h2>Geräte konfigurieren</h2>
+<p>Namen, Modbus-Adresse und Zählertyp ändern. Die Adresse am Zähler selbst bleibt unverändert. Änderungen werden im RP2040-Flash gespeichert.</p>
+<div class="configtable"><table><thead><tr><th>Slot</th><th>Anzeigename</th><th>Slave-ID</th><th>Zählertyp</th><th>Aktion</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
+<p class="sub" id="cfg-info">Konfiguration wird geladen …</p>
+<div class="info"><h3>Schreibfreigabe</h3>
+<p>Auf dem LLO Desktop Agent in der USB-Konsole <code>cfg web unlock</code> eingeben. Den angezeigten 16-stelligen Einmalcode hier einsetzen. Er gilt nur einmal und maximal 120 Sekunden.</p>
+<label>Einmalcode <input id="pin" class="pin" type="password" maxlength="16" autocomplete="off" placeholder="USB-Freigabecode"></label>
+<p class="warn"><strong>Hinweis:</strong> HTTP ist noch unverschlüsselt. Nur in einem vertrauenswürdigen lokalen Netz bearbeiten. Keine Portfreigabe ins Internet.</p>
+<p id="message" aria-live="polite"></p></div>
+<small>Derzeit maximal vier Geräte. DAC1100 V2 ist noch in technischer Prüfung. Änderungen am Gerätetyp setzen dessen Messwertstatus zurück.</small>
+</section></main>
+<footer><small>Aktualisierung alle 10 Sekunden. Veraltete Werte werden kenntlich gemacht; Busfehler erzeugen keine künstlichen Nullwerte.</small></footer>
+<script>
+const labels={
+ voltage_v:['Spannung','V'],current_a:['Strom','A'],active_power_w:['Wirkleistung','W'],
+ apparent_power_va:['Scheinleistung','VA'],reactive_power_var:['Blindleistung','var'],
+ frequency_hz:['Netzfrequenz','Hz'],power_factor:['Leistungsfaktor',''],
+ energy_import_kwh:['Energiebezug','kWh'],energy_export_kwh:['Energieeinspeisung','kWh'],
+ voltage_candidate_v:['Spannung (vorläufig)','V'],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Hz']
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let settingsRevision=-1,settingsInitialized=false;
+async function getJSON(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+function renderMeters(dev,dat){
+ const names=new Map(dev.devices.map(d=>[d.slave_id,d.name]));
+ document.getElementById('meters').innerHTML=dat.devices.map(d=>{
+  const name=names.get(d.slave_id)||('Zähler '+d.slave_id);
+  const fields=Object.entries(d.fields).map(([k,v])=>{
+   const labelUnit=labels[k]||[k,''],label=labelUnit[0],unit=labelUnit[1];
+   const state=v.status==='ok'?'Aktuell':v.status==='stale'?'Veraltet':'Noch kein Wert';
+   const val=v.value===null?'–':Number(v.value).toLocaleString('de-DE',{maximumFractionDigits:3})+(unit?' '+unit:'');
+   const age=v.age_ms===null?'':' · '+Math.round(v.age_ms/1000)+' s alt';
+   return '<tr><td>'+esc(label)+'</td><td class="num">'+esc(val)+'</td><td class="'+(v.status==='ok'?'state':'warn')+'">'+state+age+'</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>'+esc(name)+'</h2><p class="sub">Modbus-Adresse '+d.slave_id+
+    (Object.keys(d.fields).some(x=>x.includes('candidate'))?' · Registerzuordnung in Prüfung':'')+
+    '</p><table><thead><tr><th>Messgröße</th><th class="num">Messwert</th><th>Status</th></tr></thead><tbody>'+fields+'</tbody></table></section>';
+ }).join('');
+}
+function renderSettings(cfg){
+ settingsRevision=cfg.revision;settingsInitialized=true;
+ document.getElementById('cfg-info').textContent='Gespeichert: Revision '+cfg.revision+' · '+cfg.devices.length+' von '+cfg.max_devices+' Slots';
+ document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr data-slot="'+(i+1)+'">'+
+  '<td>'+(i+1)+'</td><td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="Name Slot '+(i+1)+'"></td>'+
+  '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
+  '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>B+G WS100-1943</option>'+
+  '<option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2 (vorläufig)</option></select></td>'+
+  '<td><button class="save" data-slot="'+(i+1)+'">Speichern</button></td></tr>').join('');
+}
+async function tick(){
+ try{
+  const [dev,dat,cfg]=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);
+  document.getElementById('status').textContent='Verbunden · Gerätelaufzeit '+Math.round(dat.uptime_ms/1000)+' s · Modbus '+(dat.polling?'aktiv':'pausiert');
+  renderMeters(dev,dat);
+  if(!settingsInitialized||(!document.querySelector('#cfg-rows :focus')&&settingsRevision!==cfg.revision))renderSettings(cfg);
+ }catch(e){document.getElementById('status').textContent='Verbindung gestört: '+e.message;}
+}
+document.getElementById('cfg-rows').addEventListener('click',async e=>{
+ const btn=e.target.closest('button.save');if(!btn)return;
+ const row=btn.closest('tr'),slot=btn.dataset.slot,pin=document.getElementById('pin'),msg=document.getElementById('message');
+ const id=row.querySelector('input.slave').value,name=row.querySelector('input.name').value.trim(),type=row.querySelector('select.type').value;
+ if(!/^[A-Fa-f0-9]{16}$/.test(pin.value)){msg.textContent='Bitte zuerst einen gültigen USB-Einmalcode eingeben.';return;}
+ if(!name||new TextEncoder().encode(name).length>=40){msg.textContent='Anzeigename muss 1 bis 39 UTF-8-Bytes lang sein.';return;}
+ if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247){msg.textContent='Slave-ID muss zwischen 1 und 247 liegen.';return;}
+ btn.disabled=true;msg.textContent='Speichere die Gerätekonfiguration …';
+ try{
+  const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8'},
+     body:[pin.value.toUpperCase(),slot,id,type,name].join('\n'),cache:'no-store'});
+  const data=await r.json();pin.value='';
+  if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
+  msg.textContent='Gespeichert im RP2040-Flash · Revision '+data.revision;
+  renderSettings(await getJSON('/api/v1/config'));await tick();
+ }catch(err){msg.textContent='Speichern nicht möglich: '+err.message;}
+ finally{btn.disabled=false;}
+});
+tick();setInterval(tick,10000);
+</script></body></html>
