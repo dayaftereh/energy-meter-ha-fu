@@ -142,3 +142,6 @@ Live firmware EM-HA-FU-0.2.0: WS100 typed read-only driver and FC04 raw support;
 
 ## G2 prototype status (2026-12-04)
 Firmware EM-HA-FU-0.3.0: autonomous read-only polling after boot, per-value RAM cache, diagnostics, 250/800ms live trials. Cooperative single-core prototype only; measured WS100 timeouts and stale data prevent G2 acceptance. See [G2 validation](docs/g2-polling-validation.md). Core1/Web/API/configuration not implemented yet.
+
+## G2 block optimization (2026-12-04)
+Current tested/verified firmware EM-HA-FU-0.4.1 groups WS100 fields in two six-register FC03 blocks plus two energy reads: 4 rather than 9 requests per WS100, 12 rather than 22 per full four-device scan. DAC fields still candidates. Intermittent WS100 timeouts remain; no G2 reliability acceptance yet. See [block optimization test](docs/g2-block-optimization.md).

@@ -18,7 +18,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=15020;
 
-static const char* marker="EM-HA-FU-0.3.0";
+static const char* marker="EM-HA-FU-0.4.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -177,7 +177,7 @@ static void wait_receive(uint8_t* out,size_t cap,size_t& n,uint32_t timeout_ms){
     delayMicroseconds(150);
   }
 }
-static bool master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count,const meters::Field* field=nullptr,double* measured=nullptr,bool quiet=false){
+static bool master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count,const meters::Field* field=nullptr,double* measured=nullptr,bool quiet=false,uint8_t* register_bytes=nullptr){
   if(request_len>80 || request_len<4){Serial.println("RTU INVALID_ARGS");return false;}
   while(uart_is_readable(uart1))uart_getc(uart1);
   frame_len=0;delay(6);
@@ -194,6 +194,7 @@ static bool master_request(const uint8_t* request,size_t request_len,bool echo_m
   Serial.print(" CRC=");Serial.print(ok?"PASS":"FAIL");
   Serial.print(" DATA=");hexbytes(response,response_len);Serial.println();
   }
+  if(standard && register_bytes && reg_count<=16)memcpy(register_bytes,response+3,reg_count*2);
   if(standard && field){
     double value=meters::decode(*field,response+3);
     if(measured) *measured=value;
@@ -272,36 +273,56 @@ static void print_measurements(){
     }
   }
 }
+// Compact WS100 FC03 groups: 0x0100..0x0105 and 0x0106..0x010B
+// (six registers each), plus two independent energy counter reads.
+// The shorter blocks are compared on real hardware against a 12-register block.
 static void poll_tick(){
   if(!polling_enabled || current_role!=Role::MASTER || int32_t(millis()-next_poll_at)<0)return;
-  // Search for a due field without blocking Core0 on an entire meter batch.
-  const unsigned slots=2*9+2*2;
+  // 4 groups per WS100 device + 2 individual DAC candidate fields.
+  constexpr unsigned slots=2*4+2*2;
   for(unsigned step=0;step<slots;step++){
     unsigned idx=(scheduler_cursor+step)%slots;
-    unsigned d=idx<18?idx/9:2+(idx-18)/2;
-    unsigned fidx=idx<18?idx%9:(idx-18)%2;
+    unsigned d=idx<8?idx/4:2+(idx-8)/2;
+    unsigned group=idx<8?idx%4:(idx-8)%2;
     DeviceCache& dev=devices[d];
-    Reading& reading=dev.readings[fidx];
-    if(int32_t(millis()-reading.next_due_ms)<0)continue;
+    unsigned first=dev.ws100?(group==0?0:group==1?3:group==2?7:8):group;
+    unsigned last=dev.ws100?(group==0?3:group==1?7:first+1):first+1;
+    Reading& deadline=dev.readings[first];
+    if(int32_t(millis()-deadline.next_due_ms)<0)continue;
     scheduler_cursor=(idx+1)%slots;
-    const meters::Field& field=dev.ws100?meters::ws100[fidx]:dac_candidates[fidx];
-    uint8_t q[8]={dev.id,uint8_t(dev.ws100?3:4),uint8_t(field.address>>8),uint8_t(field.address),
-                   0,field.words,0,0};
+    uint16_t addr=dev.ws100?(group==0?0x100:group==1?0x106:meters::ws100[first].address):dac_candidates[first].address;
+    uint8_t count=dev.ws100?(group==0||group==1?6:2):2;
+    uint8_t q[8]={dev.id,uint8_t(dev.ws100?3:4),uint8_t(addr>>8),uint8_t(addr),0,count,0,0};
     append_crc(q,6);
-    double value=0;
-    bool ok=master_request(q,sizeof(q),false,field.words,&field,&value,true);
+    uint8_t block[32]={0};
+    bool ok=master_request(q,sizeof(q),false,count,nullptr,nullptr,true,block);
     uint32_t now=millis();
-    if(ok && isfinite(value)){
-      reading.value=value;
-      reading.last_ok_ms=now;
-      reading.valid=true;
-      reading.ok_count++;
-      dev.successes++;poll_ok++;
-      reading.next_due_ms=now+field_interval_ms(fidx,dev.ws100);
-    }else{
-      reading.error_count++;
+    if(ok){
+      bool values_ok=true;
+      double values[7]={0};
+      for(unsigned f=first;f<last;f++){
+        const meters::Field& field=dev.ws100?meters::ws100[f]:dac_candidates[f];
+        unsigned offset=2*(field.address-addr);
+        if(offset+field.words*2>count*2){values_ok=false;break;}
+        values[f-first]=meters::decode(field,block+offset);
+        if(!isfinite(values[f-first])){values_ok=false;break;}
+      }
+      ok=values_ok;
+      if(ok){
+        for(unsigned f=first;f<last;f++){
+          Reading& reading=dev.readings[f];
+          reading.value=values[f-first];reading.last_ok_ms=now;reading.valid=true;
+          reading.ok_count++;reading.next_due_ms=now+field_interval_ms(f,dev.ws100);
+        }
+        dev.successes++;poll_ok++;
+      }
+    }
+    if(!ok){
+      for(unsigned f=first;f<last;f++){
+        Reading& reading=dev.readings[f];
+        reading.error_count++;reading.next_due_ms=now+5000;
+      }
       dev.failures++;poll_fail++;
-      reading.next_due_ms=now+5000;
     }
     next_poll_at=now+5;
     return;
@@ -471,7 +492,7 @@ void loop(){
   poll_tick();
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.3.0 PONG");c.stop();}}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.4.1 PONG");c.stop();}}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }
