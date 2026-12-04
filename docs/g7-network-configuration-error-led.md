@@ -38,3 +38,8 @@
 - DHCP-Recovery unter längerem Netzwerkkabel-/Switch-Link-Unterbruch, multihour Soak, Port-Security/IP-Konflikt-Test.
 - Mögliche Netzwerk-Failsafe-Strategie bei falsch gesetzter statischer IP ohne lokalen USB-Zugang, optional zweite Discovery-Adresse.
 - DAC V2 Lasttest weiter zurückgestellt; Home Assistant/WebSocket noch nicht enthalten.
+
+## Release-Nachprüfung V1.2.3 und RTU-Recovery
+Die finale Firmware V1.2.3 wurde über RP2040-UID E462644007344333 identifiziert, per Picotool verifiziert geflasht und im Chrome über die echte IP 192.168.5.200 getestet. GET /api/v1/network lieferte DHCP, MAC, IP, Gateway, DNS und led_mode; die HMI-Felder schalten zwischen DHCP (deaktiviert) und Static (editierbar) um, die API-Dokumentation enthält die neuen Endpunkte. Schema3-A/B Revision 23 (A22,B23), alle vier Geräte bestehen auch einen Boot-/Restore-Test. Der erste DHCP-Versuch schlug in einzelnen Bootläufen fehl; V1.2.3 versucht nach 10 Sekunden erneut, dann 60 Sekunden nach dem zweiten Fehlschlag.
+
+Unmittelbar nach einem der letzten Reboots antworteten die vier Slaves zeitweilig nicht: 12 Poll-Timeouts, null Bytes, LED_MODE=RTU_NO_DATA. Ein gezielter rein lesender direkter FC04-Probe-Request an Slave 3 war danach sofort mit gültiger CRC erfolgreich (030404436B2847E22E); der normale Modbus-Scheduler erholte sich anschließend autonom: 16 weitere erfolgreiche zyklische Abfragen (je 4 pro Slave), keine weiteren Timeouts in diesem Beobachtungsfenster. Das zeigt, dass die Fehler-LED reale temporäre Busfehler wiedergibt. Ursache des kurzen Busstart-Problems nicht endgültig geklärt; keine Änderung an den angeschlossenen Zählern oder Lasten durchgeführt.
