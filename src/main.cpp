@@ -23,7 +23,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-1.1.0";
+static const char* marker="EM-HA-FU-1.1.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -744,7 +744,7 @@ static void json_measurements(EthernetClient& c){
 }
 static const char api_docs[] PROGMEM=R"apimd(# Energy Meter HA-FU — Local REST API
 
-Firmware: `EM-HA-FU-1.1.0` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
+Firmware: `EM-HA-FU-1.1.1` · API version: **1** · Default endpoint: `http://192.168.5.200` (DHCP address, may change).
 
 This document is served **by the RP2040 itself** at `GET /api/v1/docs.md`. The dashboard uses the same REST endpoints. No WebSocket, MQTT, Home Assistant discovery, TLS, or account-based authentication is currently implemented.
 
@@ -867,6 +867,18 @@ pre{max-height:430px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;l
 footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-size:12px;color:var(--muted)}
 @media(max-width:600px){.shell{padding:12px}.status{gap:12px;padding:16px}.status-icon{width:44px;height:44px}.tab{padding:10px 12px}.grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.status-icon:before{animation:none}}
+
+.action-icon{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.action-icon svg{width:17px;height:17px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.md-view{background:#0d1d2b;border:1px solid var(--edge);border-radius:12px;padding:20px;max-height:70vh;overflow:auto;color:var(--text);line-height:1.65}
+.md-view h1{font-size:25px;margin:0 0 16px}.md-view h2{font-size:20px;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--edge)}
+.md-view h3{font-size:16px;margin:18px 0 8px}.md-view p{margin:11px 0;color:var(--text)}
+.md-view ul{padding-left:22px}.md-view li{margin:5px 0}
+.md-view code{background:#1b3444;color:#a6e2fc;border-radius:4px;padding:2px 5px;font:13px ui-monospace,Consolas,monospace}
+.md-view pre{max-height:none;white-space:pre;overflow:auto;background:#081621;margin:12px 0;padding:14px}
+.md-view pre code{background:none;color:#dcebf7;padding:0}
+.md-view .table-scroll{margin:12px 0;border:1px solid var(--edge);border-radius:8px}.md-view table{min-width:500px}
+.md-view th,.md-view td{vertical-align:top}
 </style></head>
 <body>
 <div class="shell">
@@ -900,7 +912,7 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 <div class="buttons"><a class="api-link" href="/api/v1/docs.md" target="_blank" rel="noopener" data-i18n="openmd">Markdown öffnen</a>
 <a class="api-link" href="/api/v1/docs.md" download="energy-meter-ha-fu-api.md" data-i18n="downloadmd">Markdown herunterladen</a></div>
 <p class="hint"><code>GET /api/v1/docs.md</code> · <code>GET /api/v1/measurements</code> · <code>POST /api/v1/config</code></p>
-<h3 data-i18n="preview">Dokumentation (Live-Vorschau)</h3><pre id="api-md" data-i18n="loading">Laden …</pre></div>
+<h3 data-i18n="preview">Dokumentation (Live-Vorschau)</h3><div id="api-md" class="md-view" data-i18n="loading">Laden …</div></div>
 </section>
 </main>
 <footer><span data-i18n="footer">Modbus-Abfrage alle ~10 Sekunden · Kein zusätzliches Bus-Polling durch das Dashboard · DAC1100-V2-Register noch vorläufig</span></footer>
@@ -913,6 +925,13 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
+const icons={
+save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3h1zm3 0v7h10V3M7 21v-8h10v8M14 4v4"/></svg>',
+delete:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6"/></svg>',
+add:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+};
+function iconButton(kind,label){return '<span class="action-icon">'+icons[kind]+'<span>'+esc(label)+'</span></span>';}
+
 const tr={
 de:{subtitle:'Lokales Energie-Monitoring in Echtzeit',language:'Sprache',meters:'Messwerte',settings:'Geräteverwaltung',api:'API & Dokumentation',livevalues:'Aktuelle Messwerte',value:'Messwert',stateLabel:'Status',loading:'Lade Daten …',slot:'Slot',name:'Name',slaveid:'Slave-ID',type:'Zählertyp',actions:'Aktionen',manageinfo:'Zähler ohne Neustart hinzufügen, ändern oder löschen. Die physische Modbus-Adresse am Zähler ändert sich dadurch nicht.',addmeter:'Neuen Zähler hinzufügen',add:'Hinzufügen',save:'Speichern',delete:'Löschen',cancel:'Abbrechen',deleteTitle:'Zähler entfernen?',deleteQuestion:'Diesen Zähler wirklich aus der Konfiguration löschen?',managehint:'Bis zu 32 Geräte; eindeutige Slave-ID 1–247. Speicherung über zwei Flash-Bänke. Zugriff nur im vertrauenswürdigen LAN.',apidocs:'REST-API Dokumentation',apiinfo:'Die Dokumentation wird direkt vom RP2040 ausgeliefert. Sie ist für Menschen und KI-Agenten als Markdown abrufbar.',openmd:'Markdown öffnen',downloadmd:'Markdown herunterladen',preview:'Dokumentation (Live-Vorschau)',footer:'Modbus-Abfrage alle ~10 Sekunden · Kein zusätzliches Bus-Polling durch das Dashboard · DAC1100-V2-Register noch vorläufig',connecting:'Verbindung wird aufgebaut …',connectingSub:'Gateway und Messwerte werden geladen.',online:'Gateway online · Modbus aktiv',paused:'Gateway online · Polling pausiert',onlineSub:'Laufzeit {s} s · {n} Zähler · aktualisiert alle 10 s',offline:'Verbindung unterbrochen',offlineSub:'Erneuter Verbindungsversuch folgt automatisch · {reason}',current:'Aktuell',stale:'Veraltet',unknown:'Noch kein Wert',age:'{s} s alt',provisional:'Registerzuordnung in Prüfung',configStatus:'Revision {rev} · {n} / {max} Geräte',saved:'Gespeichert · Revision {rev}',added:'Zähler hinzugefügt · Revision {rev}',deleted:'Zähler gelöscht · Revision {rev}',failed:'Fehler: {message}',invalidName:'Name muss 1 bis 39 UTF-8-Bytes lang sein.',invalidId:'Slave-ID muss zwischen 1 und 247 liegen.',waiting:'Verarbeite Änderung …'},
 en:{subtitle:'Live local energy monitoring',language:'Language',meters:'Measurements',settings:'Device management',api:'API & documentation',livevalues:'Live readings',value:'Value',stateLabel:'Status',loading:'Loading data …',slot:'Slot',name:'Name',slaveid:'Slave ID',type:'Meter type',actions:'Actions',manageinfo:'Add, edit or remove meters without rebooting. This does not change the physical meter Modbus address.',addmeter:'Add a new meter',add:'Add meter',save:'Save',delete:'Remove',cancel:'Cancel',deleteTitle:'Remove meter?',deleteQuestion:'Remove this meter from configuration?',managehint:'Up to 32 devices; unique slave ID 1–247. Dual-bank flash persistence. Trusted LAN only.',apidocs:'REST API documentation',apiinfo:'The RP2040 serves the API documentation directly. Download Markdown for humans and AI agents.',openmd:'Open Markdown',downloadmd:'Download Markdown',preview:'Documentation (live preview)',footer:'Modbus polling ~10 seconds · Dashboard does not add bus queries · DAC1100 V2 mapping is provisional',connecting:'Connecting to gateway …',connectingSub:'Loading gateway and measurements.',online:'Gateway online · Modbus active',paused:'Gateway online · polling paused',onlineSub:'Uptime {s} s · {n} meters · refreshes every 10 s',offline:'Connection interrupted',offlineSub:'Automatic reconnection pending · {reason}',current:'Current',stale:'Stale',unknown:'No reading yet',age:'{s} s old',provisional:'Register mapping under validation',configStatus:'Revision {rev} · {n} / {max} meters',saved:'Saved · revision {rev}',added:'Meter added · revision {rev}',deleted:'Meter removed · revision {rev}',failed:'Error: {message}',invalidName:'Name must be 1–39 UTF-8 bytes.',invalidId:'Slave ID must be between 1 and 247.',waiting:'Applying change …'}};
@@ -921,7 +940,7 @@ let lang='de',tab='meters',last=null,configRev=-1,modalResolve=null,working=fals
 const t=(key,values={})=>(tr[lang][key]||key).replace(/\{(\w+)\}/g,(_,k)=>values[k]===undefined?'':String(values[k]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStatus(state,main,sub){$('status').dataset.state=state;$('status-main').textContent=main;$('status-sub').textContent=sub;}
-function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(x=>{if(x.id==='api-md'&&x.dataset.loaded)return;x.textContent=t(x.dataset.i18n)});configRev=-1;if(last)render(last);else setStatus('loading',t('connecting'),t('connectingSub'));}
+function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(x=>{if(x.id==='api-md'&&x.dataset.loaded)return;if(x.id==='add-btn'||x.id==='modal-confirm'){x.innerHTML=iconButton(x.id==='add-btn'?'add':'delete',t(x.dataset.i18n));}else x.textContent=t(x.dataset.i18n)});configRev=-1;if(last)render(last);else setStatus('loading',t('connecting'),t('connectingSub'));}
 function switchTab(name){tab=name;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));['meters','settings','api'].forEach(x=>{$('panel-'+x).hidden=x!==name});if(name==='api')fetchDocs();}
 document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>switchTab(x.dataset.tab)));
 $('language').addEventListener('change',e=>{lang=e.target.value;try{localStorage.setItem('em-lang',lang)}catch(_){}translate()});
@@ -949,7 +968,7 @@ $('cfg-rows').innerHTML=cfg.devices.map(d=>'<tr data-slot="'+d.slot+'"><td>'+d.s
 '<td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="'+esc(t('name'))+'"></td>'+
 '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
 '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>WS100-1943</option><option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2</option></select></td>'+
-'<td><div class="buttons"><button class="save" data-slot="'+d.slot+'">'+esc(t('save'))+'</button><button class="delete danger" data-slot="'+d.slot+'">'+esc(t('delete'))+'</button></div></td></tr>').join('');
+'<td><div class="buttons"><button class="save" data-slot="'+d.slot+'">'+iconButton('save',t('save'))+'</button><button class="delete danger" data-slot="'+d.slot+'">'+iconButton('delete',t('delete'))+'</button></div></td></tr>').join('');
 }
 function render(data){const [dev,m,c]=data;
 setStatus('live',t(m.polling?'online':'paused'),t('onlineSub',{s:Math.round(m.uptime_ms/1000),n:c.active_count}));
@@ -958,7 +977,53 @@ if(configRev!==c.revision&&!$('cfg-rows').contains(document.activeElement))rende
 }
 let tickBusy=false;
 async function tick(){if(tickBusy)return;tickBusy=true;try{const data=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);last=data;render(data)}catch(e){setStatus('offline',t('offline'),t('offlineSub',{reason:e.message}))}finally{tickBusy=false}}
-async function fetchDocs(){if($('api-md').dataset.loaded)return;try{const r=await fetch('/api/v1/docs.md',{cache:'no-store',signal:AbortSignal.timeout(6500)});if(!r.ok)throw Error('HTTP '+r.status);$('api-md').textContent=await r.text();$('api-md').dataset.loaded='1'}catch(e){$('api-md').textContent=t('failed',{message:e.message})}}
+
+function mdInline(input){
+ let x=esc(input);
+ const tick=String.fromCharCode(96);
+ x=x.replace(new RegExp(tick+'([^'+tick+']+)'+tick,'g'),(_m,a)=>'<code>'+a+'</code>');
+ x=x.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+ x=x.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g,(_m,label,url)=>
+   '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+ return x;
+}
+function renderMarkdown(raw){
+ const lines=raw.replace(/\r/g,'').split('\n');
+ let out=[],inCode=false,code=[],list=false,table=false;
+ const closeList=()=>{if(list){out.push('</ul>');list=false}};
+ const closeTable=()=>{if(table){out.push('</tbody></table></div>');table=false}};
+ const row=ln=>'<tr>'+ln.trim().replace(/^\||\|$/g,'').split('|').map(v=>'<td>'+mdInline(v.trim())+'</td>').join('')+'</tr>';
+ for(let i=0;i<lines.length;i++){
+  const ln=lines[i],trim=ln.trim();
+  if(trim.startsWith(String.fromCharCode(96,96,96))){closeList();closeTable();if(inCode){out.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>');code=[];inCode=false}else inCode=true;continue}
+  if(inCode){code.push(ln);continue}
+  if(!trim){closeList();closeTable();continue}
+  if(/^\|.+\|$/.test(trim)){
+   if(/^\|[\s:|-]+\|$/.test(trim))continue;
+   closeList();
+   if(!table){out.push('<div class="table-scroll"><table><tbody>');table=true}
+   out.push(row(trim));continue
+  }
+  closeTable();
+  const heading=trim.match(/^(#{1,3})\s+(.+)$/);
+  if(heading){closeList();const level=heading[1].length;out.push('<h'+level+'>'+mdInline(heading[2])+'</h'+level+'>');continue}
+  if(/^[-*]\s+/.test(trim)){if(!list){out.push('<ul>');list=true}out.push('<li>'+mdInline(trim.slice(2))+'</li>');continue}
+  closeList();
+  out.push('<p>'+mdInline(trim)+'</p>');
+ }
+ closeList();closeTable();if(inCode)out.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>');
+ return out.join('\n');
+}
+async function fetchDocs(){
+ if($('api-md').dataset.loaded)return;
+ try{
+  const r=await fetch('/api/v1/docs.md',{cache:'no-store',signal:AbortSignal.timeout(6500)});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  $('api-md').innerHTML=renderMarkdown(await r.text());
+  $('api-md').dataset.loaded='1';
+ }catch(e){$('api-md').textContent=t('failed',{message:e.message})}
+}
+
 function validate(id,name){if(!name||new TextEncoder().encode(name).length>=40)throw Error(t('invalidName'));if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247)throw Error(t('invalidId'))}
 async function postConfig(parts){const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8','X-Local-Config':'1'},body:parts.join('\n'),cache:'no-store',signal:AbortSignal.timeout(7000)});const result=await r.json();if(!r.ok||!result.ok)throw Error(result.error||('HTTP '+r.status));return result}
 function askDelete(name,id){return new Promise(resolve=>{modalResolve=resolve;$('modal-description').textContent=t('deleteQuestion')+' '+name+' (#'+id+')';$('delete-modal').hidden=false;$('modal-cancel').focus()})}
@@ -1061,7 +1126,7 @@ static void http_service(){
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.1.0\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.1.1\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
