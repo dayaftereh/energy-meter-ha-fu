@@ -154,3 +154,6 @@ User-set 10s update per register group and 150ms gap between completed requests.
 
 ## G2 long stability + G3/G5 prototype (2026-12-04)
 154s real 10s-polling test: 229 successful RTU transactions, 0 timeouts, 0 CRC/malformed. See [stability report](docs/g2-stability-154s.md). Firmware EM-HA-FU-0.6.1 includes a read-only HTTP UI/API on port 80, 60s DHCP retry, and USB-only CRC32+EEPROM-persisted configuration (4 slots). Flash/reboot/load verified, duplicate IDs rejected. DHCP has NO_LEASE with intermittent W5500 link; HTTP cannot yet be tested via IP. WebSocket, 32 slots, secure network writes, A/B persistence, dual-core remain open. See [gateway prototype](docs/g3-web-config-prototype.md).
+
+## G3 Browser-QA / Link Diagnose V0.6.4 (2026-12-04)
+Firmware V0.6.4 has PHY link debounce, error counters, DHCP retries, volatile PHY mode diagnostic commands, and a read-only configuration panel. W5500 link flaps in 100M auto; 10M half diagnostic kept link up for a short test but DHCP still had NO_LEASE; restored AUTO. Live webpage frontend QA completed in Chrome using loopback USB-backed preview at http://127.0.0.1:8765 (NOT the W5500 HTTP server). Browser showed four meters / 22 fields and config revision 3. Autonomous 10-s Modbus polling stays ON. See [G3 diagnostics](docs/g3-ethernet-browser-diagnostics.md).

@@ -20,7 +20,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
-static const char* marker="EM-HA-FU-0.6.1";
+static const char* marker="EM-HA-FU-0.6.4";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -31,6 +31,8 @@ static uint8_t mac[6], jedec[4]; static pico_unique_board_id_t uid;
 static bool ram_ok=false, spi_ok=false, uart_ok=false, crc_ok=false, net_ok=false, net_attempted=false;
 static uint8_t versionr=0, phy=0;
 static uint32_t valid_rtu=0, invalid_rtu=0, rx_bytes=0, last_status=0, last_link=0, last_net_attempt=0;
+static uint32_t phy_link_up_samples=0, phy_link_down_samples=0, phy_flaps=0, dhcp_attempts=0;
+static uint8_t phy_last_link=2, phy_consecutive_up=0, phy_consecutive_down=0;
 static uint8_t slave_reply[96];
 static size_t slave_reply_len=0;
 static uint32_t slave_due_ms=0;
@@ -120,6 +122,10 @@ static void status() {
   Serial.print(" SPEED=");Serial.print(phy&2?"100":"10");
   Serial.print(" DUPLEX=");Serial.print(phy&4?"FULL":"HALF");
   Serial.print(" DHCP=");Serial.print(net_ok?"PASS":net_attempted?"NO_LEASE":"PENDING");
+  Serial.print(" LINK_UP_SAMPLES=");Serial.print(phy_link_up_samples);
+  Serial.print(" LINK_DOWN_SAMPLES=");Serial.print(phy_link_down_samples);
+  Serial.print(" LINK_FLAPS=");Serial.print(phy_flaps);
+  Serial.print(" DHCP_ATTEMPTS=");Serial.print(dhcp_attempts);
   if(net_ok){Serial.print(" IP=");Serial.print(Ethernet.localIP());Serial.print(" MASK=");Serial.print(Ethernet.subnetMask());}
   Serial.print(" UART1_INTERNAL=");Serial.print(uart_ok?"PASS":"FAIL");
   Serial.print(" MODBUS_CRC=");Serial.print(crc_ok?"PASS":"FAIL");
@@ -143,7 +149,10 @@ static void status() {
 static void network() {
   if(!spi_ok){Serial.println("NET SKIP SPI_FAIL");return;}
   phy=wreg(0x002e);if(!(phy&1)){Serial.println("NET SKIP LINK_DOWN");return;}
-  Serial.println("NET DHCP START");net_attempted=true;last_net_attempt=millis();
+  Serial.print("NET DHCP START MAC=");
+  for(unsigned i=0;i<6;i++){if(i)Serial.print(":");if(mac[i]<16)Serial.print("0");Serial.print(mac[i],HEX);}
+  Serial.println();
+  net_attempted=true;last_net_attempt=millis();dhcp_attempts++;
   Ethernet.init(CS_PIN);
   net_ok=Ethernet.begin(mac,2200,800)==1;
   if(net_ok){server.begin();Serial.print("NET DHCP PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
@@ -502,15 +511,23 @@ section{background:#1d2b37;padding:1em;border-radius:12px;margin:1em 0}
 table{width:100%;border-collapse:collapse}td,th{padding:.35em;border-bottom:1px solid #53606a;text-align:left}
 small{color:#c3d0db} .bad{color:#f7b685}</style></head>
 <body><h1>Energy Meter HA-FU</h1>
-<p>Nur lesen � Messwerte aus dem RP2040-RAM � Aktualisierung der Anzeige alle 10 Sekunden</p>
-<p id="info">Lade Messwerte �</p><main id="meters"></main>
+<p>Nur lesen - Messwerte aus dem RP2040-RAM - Aktualisierung alle 10 Sekunden</p>
+<p id="info">Lade Messwerte ...</p>
+<main id="meters"></main>
+<section id="configuration"><h2>Zaehler-Konfiguration</h2>
+<p id="cfg-info">Lade Konfiguration ...</p>
+<table><thead><tr><th>Slot</th><th>Name</th><th>Slave-ID</th><th>Treiber</th></tr></thead><tbody id="cfg-rows"></tbody></table>
+<small>Derzeit aus Sicherheitsgruenden nur lesbar. Lokale Aenderungen ueber USB: cfg set, cfg save.</small>
+</section>
 <small>Die Namen und DAC1100-Messwerte sind derzeit vorlaeufig. Konfiguration und WebSocket folgen.</small>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function tick(){
  try{
-  const [dev,dat]=await Promise.all([fetch('/api/v1/devices').then(r=>r.json()),fetch('/api/v1/measurements').then(r=>r.json())]);
-  document.getElementById('info').textContent='Gateway aktiv � Uptime '+Math.round(dat.uptime_ms/1000)+' s � Polling '+(dat.polling?'aktiv':'pausiert');
+  const [dev,dat,cfg]=await Promise.all([fetch('/api/v1/devices').then(r=>r.json()),fetch('/api/v1/measurements').then(r=>r.json()),fetch('/api/v1/config').then(r=>r.json())]);
+  document.getElementById('info').textContent='Gateway aktiv - Uptime '+Math.round(dat.uptime_ms/1000)+' s - Polling '+(dat.polling?'aktiv':'pausiert');
+  document.getElementById('cfg-info').textContent='Schema '+cfg.schema_version+' / Revision '+cfg.revision+' / '+(cfg.read_only?'Schreibgeschuetzt':'Bearbeitbar');
+  document.getElementById('cfg-rows').innerHTML=cfg.devices.map((d,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(d.name)+'</td><td>'+d.slave_id+'</td><td>'+esc(d.driver_type)+'</td></tr>').join('');
   document.getElementById('meters').innerHTML=dat.devices.map((d,i)=>'<section><h2>'+esc(dev.devices[i].name)+' � ID '+d.slave_id+'</h2><table><tr><th>Messgroesse</th><th>Wert</th><th>Status</th></tr>'+
    Object.entries(d.fields).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+(v.value===null?'�':v.value)+'</td><td class="'+(v.status==='ok'?'':'bad')+'">'+esc(v.status)+(v.age_ms===null?'':', '+Math.round(v.age_ms/1000)+' s')+'</td></tr>').join('')+'</table></section>').join('');
  }catch(e){document.getElementById('info').textContent='Keine HTTP-Verbindung: '+e.message;}
@@ -541,7 +558,7 @@ static void http_service(){
   else if(strncmp(route,"/api/v1/devices ",16)==0){http_headers(c,"application/json; charset=utf-8");json_devices(c);}
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.1\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-0.6.4\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -719,6 +736,30 @@ static void probe_sample(){
   Serial.printf("PROBE_RX HIGH=%u LOW=%u EDGES=%u\n",hi,lo,edges);
 }
 static void command(char* cmd){
+  if(!strcmp(cmd,"phy mode auto")||!strcmp(cmd,"phy mode 10half")||!strcmp(cmd,"phy mode 100half")){
+    // W5500 PHYCFGR: RST bit7, OPMD bit6, OPMDC bits5:3.
+    // Diagnostic-only volatile PHY mode selection; normal boot remains HW auto.
+    if(!spi_ok){Serial.println("ERR SPI_FAIL");return;}
+    uint8_t cfg=!strcmp(cmd,"phy mode 10half")?0x40:
+                !strcmp(cmd,"phy mode 100half")?0x60:0x38;
+    uint8_t reset_cfg=uint8_t(cfg&~0x80);
+    wwrite(0x002e,&reset_cfg,1);delay(5);
+    uint8_t running_cfg=uint8_t(cfg|0x80);
+    wwrite(0x002e,&running_cfg,1);delay(150);
+    net_ok=false;net_attempted=false;
+    phy_consecutive_up=0;phy_consecutive_down=0;phy_last_link=2;
+    Serial.print("PHY_MODE ");Serial.print(cmd+9);
+    Serial.print(" register=0x");Serial.println(wreg(0x002e),HEX);
+    return;
+  }
+  if(!strcmp(cmd,"phy diag")){
+    Serial.print("PHY mode=0x");Serial.print(wreg(0x002e),HEX);
+    Serial.print(" up_samples=");Serial.print(phy_link_up_samples);
+    Serial.print(" down_samples=");Serial.print(phy_link_down_samples);
+    Serial.print(" flaps=");Serial.print(phy_flaps);
+    Serial.print(" dhcp_attempts=");Serial.println(dhcp_attempts);
+    return;
+  }
   if(!strcmp(cmd,"cfg list")){config_list();return;}
   if(!strncmp(cmd,"cfg set ",8)){config_set(cmd);return;}
   if(!strcmp(cmd,"cfg save")){config_save();return;}
@@ -777,8 +818,28 @@ void loop(){
   poll_tick();
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){
-    last_link=millis();phy=wreg(0x002e);
-    if((phy&1)&&!net_ok&&(!net_attempted||uint32_t(millis()-last_net_attempt)>=60000))network();
+    last_link=millis();
+    phy=wreg(0x002e);
+    uint8_t up=(phy&1)?1:0;
+    if(phy_last_link!=2 && up!=phy_last_link)phy_flaps++;
+    phy_last_link=up;
+    if(up){
+      phy_link_up_samples++;
+      if(phy_consecutive_up<255)phy_consecutive_up++;
+      phy_consecutive_down=0;
+      // Do not attempt DHCP on a one-off PHY-UP observation.
+      if(phy_consecutive_up>=3 && !net_ok &&
+         (!net_attempted || uint32_t(millis()-last_net_attempt)>=60000))network();
+    }else{
+      phy_link_down_samples++;
+      if(phy_consecutive_down<255)phy_consecutive_down++;
+      phy_consecutive_up=0;
+      // Drop stale socket/lease state only after sustained link loss.
+      if(phy_consecutive_down>=5 && net_ok){
+        net_ok=false;net_attempted=false;
+        Serial.println("NET LINK LOST, DHCP RESET");
+      }
+    }
   }
   if(net_ok){Ethernet.maintain();http_service();}
   if(millis()-last_status>=2000){last_status=millis();status();}
