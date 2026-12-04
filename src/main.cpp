@@ -23,7 +23,11 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
+#if defined(ENERGY_METER_OTA_LAB)
+static const char* marker="EM-HA-FU-1.3.4-ota";
+#else
 static const char* marker="EM-HA-FU-1.2.3";
+#endif
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -989,6 +993,20 @@ Active-low ERROR LED D26/GP19 signals healthy with one brief 100ms pulse every t
 Modbus RTU: 9600 baud, 8N1; read-only field polling by the RP2040, nominal cadence ~10 seconds. With 32 active meters, actual refresh can exceed 10 seconds. Offline devices are backed off. Cached readings are served over HTTP. Network IP is obtained through DHCP. Configuration persists in two alternating CRC32-validated 4-KiB flash banks; a simulated interrupted write recovered correctly, but real power removal during write remains untested.
 
 This document describes the deployed functionality as of firmware 1.2.3. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
+
+
+## Signed firmware OTA (EXPERIMENTAL - v1.3.0-ota laboratory)
+
+OTA is included only in the special platformio_ota_lab.ini build. The published v1.2.3 release has no OTA endpoint. The OTA build must first be flashed over physical USB while recovery is accessible.
+
+- GET /api/v1/ota: JSON status containing ota_supported, signature scheme, state, accepted/rejected counters and maximum binary size.
+- POST /api/v1/ota: raw application/octet-stream body containing a binary firmware image followed immediately by its 256-byte RSA-2048/SHA-256 PKCS#1 v1.5 signature. No multipart or chunked transfer. Required header: X-OTA-Board: energy-meter-ha-fu/rp2040-w5500. Binary size from 16 KiB through 1,966,080 B; signature adds 256 B. The signature is verified using the public key embedded in firmware; private key is never part of firmware or Git.
+- A rejected or incomplete upload does not issue the OTA bootloader command. The device returns HTTP 400. A valid upload returns a JSON result with ok=true, status=staged and reboot_in_ms=3000. The device reboots after the response. A status check after reconnect verifies the new firmware version.
+- Build machine signing: powershell -File tools/ota_sign.ps1 -Binary .pio/build/ota_lab/firmware.bin -Output .pio/build/ota_lab/firmware.ota.
+- Home Assistant or upload computer: python tools/ota_upload.py --url http://DEVICE-IP firmware.ota. HA needs only the already-signed OTA artifact, not the private signing key.
+- HTTP on trusted LAN; RSA signing prevents firmware tampering but does not stop replay/downgrade to older signed images or denial of service from LAN devices. Use network isolation and an authenticated HTTPS reverse proxy for unattended deployment.
+- The Arduino-Pico OTA bootloader can recover from certain interrupted copy operations but does NOT guarantee automatic recovery if a correctly signed yet malfunctioning firmware fails to initialize Ethernet. USB rescue remains necessary until bad-app recovery and power-cut tests pass.
+
 )apimd";
 static const char webpage[] PROGMEM=R"html(<!doctype html>
 <html lang="de">
@@ -1278,6 +1296,9 @@ $('net-save').addEventListener('click',async()=>{
 translate();tick();setInterval(tick,10000);
 </script>
 </body></html>)html";
+#if defined(ENERGY_METER_OTA_LAB)
+#include "ota_http.h"
+#endif
 static void http_service(){
   EthernetClient c=server.available();
   if(!c)return;
@@ -1288,6 +1309,10 @@ static void http_service(){
     else delay(1);
   }
   if(!n){c.stop();return;}
+#if defined(ENERGY_METER_OTA_LAB)
+  if(!strcmp(req,"POST /api/v1/ota HTTP/1.1")){ota_handle_post(c);return;}
+  if(!strcmp(req,"GET /api/v1/ota HTTP/1.1")){ota_get_status(c);return;}
+#endif
   bool get=strncmp(req,"GET ",4)==0;
   bool post_network=strncmp(req,"POST /api/v1/network ",21)==0;
   bool post=strncmp(req,"POST /api/v1/config ",20)==0 || post_network;
@@ -1371,7 +1396,7 @@ static void http_service(){
   }
   else if(strncmp(route,"/api/v1/info ",13)==0){
     http_headers(c,"application/json; charset=utf-8");
-    c.print("{\"api_version\":1,\"firmware\":\"EM-HA-FU-1.2.3\",\"uptime_ms\":");c.print(millis());
+    c.print("{\"api_version\":1,\"firmware\":\"");c.print(marker);c.print("\",\"uptime_ms\":");c.print(millis());
     c.print(",\"polling\":");c.print(polling_enabled?"true":"false");
     c.print(",\"ip\":\"");c.print(Ethernet.localIP());c.println("\"}");
   }
@@ -1675,6 +1700,13 @@ void setup(){
 }
 void loop(){
   led_tick();
+#if defined(ENERGY_METER_OTA_LAB)
+  if(ota_restart_due && int32_t(millis()-ota_restart_due)>=0){
+    Serial.println("OTA COMMITTED; REBOOTING");
+    Serial.flush();
+    rp2040.reboot();
+  }
+#endif
   while(Serial.available()){
     char c=Serial.read();
     if(c=='\r'||c=='\n'){if(line_len){line[line_len]=0;command(line);line_len=0;}}

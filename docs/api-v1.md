@@ -112,3 +112,17 @@ Active-low ERROR LED D26/GP19 signals healthy with one brief 100ms pulse every t
 Modbus RTU: 9600 baud, 8N1; read-only field polling by the RP2040, nominal cadence ~10 seconds. With 32 active meters, actual refresh can exceed 10 seconds. Offline devices are backed off. Cached readings are served over HTTP. Network IP is obtained through DHCP. Configuration persists in two alternating CRC32-validated 4-KiB flash banks; a simulated interrupted write recovered correctly, but real power removal during write remains untested.
 
 This document describes the deployed functionality as of firmware 1.2.3. Keep client integrations tolerant of unknown extra fields and non-finite/invalid data represented by null.
+
+
+## Signed firmware OTA (EXPERIMENTAL - v1.3.0-ota laboratory)
+
+OTA is included only in the special platformio_ota_lab.ini build. The published v1.2.3 release has no OTA endpoint. The OTA build must first be flashed over physical USB while recovery is accessible.
+
+- GET /api/v1/ota: JSON status containing ota_supported, signature scheme, state, accepted/rejected counters and maximum binary size.
+- POST /api/v1/ota: raw application/octet-stream body containing a binary firmware image followed immediately by its 256-byte RSA-2048/SHA-256 PKCS#1 v1.5 signature. No multipart or chunked transfer. Required header: X-OTA-Board: energy-meter-ha-fu/rp2040-w5500. Binary size from 16 KiB through 1,966,080 B; signature adds 256 B. The signature is verified using the public key embedded in firmware; private key is never part of firmware or Git.
+- A rejected or incomplete upload does not issue the OTA bootloader command. The device returns HTTP 400. A valid upload returns a JSON result with ok=true, status=staged and reboot_in_ms=3000. The device reboots after the response. A status check after reconnect verifies the new firmware version.
+- Build machine signing: powershell -File tools/ota_sign.ps1 -Binary .pio/build/ota_lab/firmware.bin -Output .pio/build/ota_lab/firmware.ota.
+- Home Assistant or upload computer: python tools/ota_upload.py --url http://DEVICE-IP firmware.ota. HA needs only the already-signed OTA artifact, not the private signing key.
+- HTTP on trusted LAN; RSA signing prevents firmware tampering but does not stop replay/downgrade to older signed images or denial of service from LAN devices. Use network isolation and an authenticated HTTPS reverse proxy for unattended deployment.
+- The Arduino-Pico OTA bootloader can recover from certain interrupted copy operations but does NOT guarantee automatic recovery if a correctly signed yet malfunctioning firmware fails to initialize Ethernet. USB rescue remains necessary until bad-app recovery and power-cut tests pass.
+

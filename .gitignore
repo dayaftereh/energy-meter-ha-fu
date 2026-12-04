@@ -6,3 +6,8 @@ logs/
 *.log
 .pio/
 tools/output/
+
+# OTA private keys/signing secrets must never enter source control
+ota-rsa-private.xml
+*.private.pem
+*.private.key
