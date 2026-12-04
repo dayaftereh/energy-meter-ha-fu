@@ -18,7 +18,7 @@ static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST
 static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=15020;
 
-static const char* marker="EM-HA-FU-0.5.0";
+static const char* marker="EM-HA-FU-0.5.1";
 static constexpr uint8_t SLAVE_UNIT=2;
 static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
 static constexpr uint32_t MASTER_TIMEOUT_MS=800;
@@ -293,12 +293,13 @@ static uint32_t next_poll_at=0;
 static uint32_t boot_poll_at=0;
 static unsigned scheduler_cursor=0;
 static uint32_t poll_ok=0,poll_fail=0;
-static uint32_t field_interval_ms(unsigned index,bool ws){
-  if(ws && (index==7 || index==8))return 5000;
-  if(ws && index==5)return 2000;
-  if(!ws && index==1)return 2000;
-  return 1000;
-}
+// Conservative default: every grouped register set is refreshed at most once
+// per 10 s; a separate 150 ms minimum gap separates complete RTU requests.
+// No browser/API query can trigger a read; no retry storm on missing slaves.
+static constexpr uint32_t POLL_INTERVAL_MS=10000;
+static constexpr uint32_t RTU_MIN_REQUEST_GAP_MS=150;
+static uint32_t field_interval_ms(unsigned,bool){return POLL_INTERVAL_MS;}
+
 static void print_measurements(){
   Serial.print("POLL enabled=");Serial.print(polling_enabled?1:0);
   Serial.print(" ok=");Serial.print(poll_ok);
@@ -375,11 +376,11 @@ static void poll_tick(){
     if(!ok){
       for(unsigned f=first;f<last;f++){
         Reading& reading=dev.readings[f];
-        reading.error_count++;reading.next_due_ms=now+5000;
+        reading.error_count++;reading.next_due_ms=now+POLL_INTERVAL_MS;
       }
       dev.failures++;poll_fail++;
     }
-    next_poll_at=now+5;
+    next_poll_at=now+RTU_MIN_REQUEST_GAP_MS;
     return;
   }
   next_poll_at=millis()+10;
@@ -551,7 +552,7 @@ void loop(){
   poll_tick();
   passive_rx();
   if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
-  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.5.0 PONG");c.stop();}}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.5.1 PONG");c.stop();}}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }

@@ -148,3 +148,6 @@ Current tested/verified firmware EM-HA-FU-0.4.1 groups WS100 fields in two six-r
 
 ## G2 timing diagnostics V0.5.0 (2026-12-04)
 Built/flashed and verified per-slave RTU latency + error-category counters (diag/diag trace on|off/diag reset). First ~22s: WS100 IDs1+2 30 OK and 13 zero-byte timeouts, DAC IDs3+4 43 OK and zero errors; no CRC or malformed responses. Cause unresolved; see [timing diagnostics](docs/g2-timing-diagnostics.md). Git clean checkpoint follows.
+
+## G2 conservative polling V0.5.1 (2026-12-04)
+User-set 10s update per register group and 150ms gap between completed requests. Flash verified; first ~36s hardware test had 48 OK/0 errors for four meters. Promising but not long-term acceptance. See [10s test](docs/g2-slow-polling-10s.md).
