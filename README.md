@@ -35,3 +35,6 @@ Integration einer bestehenden **Energy Meter RP2040**-Platine mit zwei bidirekti
 
 ## Sicherheit
 Dies ist ausschliesslich Projektaufbau und passive USB-/Port-Bestandsaufnahme. Keine Firmware geflasht, keine Zaehlerparameter geschrieben, keine aktive Modbus-Busprobe. Arbeiten an netzspannungsfuehrenden Zaehlern nur spannungsfrei bzw. durch Elektrofachkraefte unter geeigneten Schutzmassnahmen.
+
+## Live commissioning 2026-12-04 / v0.1.0
+Four meters (user configured 9600 8N1): WS100-1943 IDs 1/2; DAC1100 V2 IDs 3/4. Firmware forked from unified boardtest, UART parity NONE, marker EM-HA-FU-0.1.0. Build PASS (RAM 9572, flash 62776 bytes). Picotool load/verify PASS, UID E462644007344333, COM12. FC03 address 0 count 2: ID1 01030400000000FA33; ID2 02030400000000C933; ID3 03030400005BEE628F; ID4 04030400005BED544E. All four PASS CRC, no timeout. Returned to LISTEN. Register meanings not yet verified; Ethernet DHCP no lease, link fluctuated. Original hardware and firmware repositories unchanged. Next: vendor register maps, FC04 if required, repeat polling, decode measurements. No meter settings written.

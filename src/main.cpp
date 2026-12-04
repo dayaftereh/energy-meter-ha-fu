@@ -1,0 +1,361 @@
+#include <Arduino.h>
+#include <SPI.h>
+#include <Ethernet.h>
+#include <hardware/flash.h>
+#include <hardware/sync.h>
+#include <hardware/uart.h>
+#include <hardware/regs/uart.h>
+#include <hardware/structs/uart.h>
+#include <hardware/clocks.h>
+#include <pico/unique_id.h>
+#include <pico/bootrom.h>
+#include <ctype.h>
+
+// Derived from RC0.6.58 U1/U7/U5/U6 nets, NOT the other Energy Meter project.
+static constexpr uint8_t MISO_PIN=4, CS_PIN=5, SCLK_PIN=6, MOSI_PIN=7;
+static constexpr uint8_t TX_PIN=8, RX_PIN=9, DIR_PIN=10, LED_N=19, INT_N=20, RST_N=21, VBUS_PIN=24;
+static constexpr uint32_t RTU_BAUD=9600;
+static constexpr uint16_t TCP_PORT=15020;
+
+static const char* marker="EM-HA-FU-0.1.0";
+static constexpr uint8_t SLAVE_UNIT=2;
+static constexpr uint32_t SLAVE_RESPONSE_DELAY_MS=1000;
+static constexpr uint32_t MASTER_TIMEOUT_MS=3500;
+enum class Role: uint8_t { LISTEN, MASTER, SLAVE };
+static Role current_role=Role::LISTEN; // Safe at boot; never drives bus without explicit operator selection.
+static const char* role_name(){return current_role==Role::MASTER?"MASTER":current_role==Role::SLAVE?"SLAVE":"LISTEN";}
+static uint8_t mac[6], jedec[4]; static pico_unique_board_id_t uid;
+static bool ram_ok=false, spi_ok=false, uart_ok=false, crc_ok=false, net_ok=false, net_attempted=false;
+static uint8_t versionr=0, phy=0;
+static uint32_t valid_rtu=0, invalid_rtu=0, rx_bytes=0, last_status=0, last_link=0;
+static uint8_t slave_reply[96];
+static size_t slave_reply_len=0;
+static uint32_t slave_due_ms=0;
+static bool slave_pending=false;
+static uint32_t slave_rx_count=0, slave_tx_count=0, slave_ignored_count=0;
+
+// Active-low error LED D26 (GP19): LISTEN slow 2s, SLAVE 1Hz, MASTER 5Hz.
+static uint32_t led_last_toggle=0;
+static bool led_on=false;
+static void led_tick(){
+  const uint32_t half_period=current_role==Role::MASTER?100:current_role==Role::SLAVE?500:1000;
+  const uint32_t now=millis();
+  if(uint32_t(now-led_last_toggle)>=half_period){
+    led_last_toggle=now;led_on=!led_on;
+    digitalWrite(LED_N,led_on?LOW:HIGH);
+  }
+}
+static EthernetServer server(TCP_PORT);
+static uint8_t frame[256]; static uint16_t frame_len=0; static uint32_t frame_last=0;
+static char line[96]; static size_t line_len=0;
+static uint16_t crc16(const uint8_t* p,size_t n) {
+  uint16_t c=0xffff; while(n--){c^=*p++; for(unsigned j=0;j<8;j++)c=(c&1)?(c>>1)^0xa001:c>>1;} return c;
+}
+static void hexbytes(const uint8_t* a,size_t n) {
+  for(size_t i=0;i<n;i++){if(a[i]<16)Serial.print('0');Serial.print(a[i],HEX);}
+}
+static void wread(uint16_t addr,uint8_t* out,size_t n,uint32_t hz=1000000) {
+  SPI.beginTransaction(SPISettings(hz,MSBFIRST,SPI_MODE0)); digitalWrite(CS_PIN,LOW);
+  SPI.transfer(addr>>8); SPI.transfer(addr&255); SPI.transfer(0);
+  for(size_t i=0;i<n;i++)out[i]=SPI.transfer(0);
+  digitalWrite(CS_PIN,HIGH);SPI.endTransaction();
+}
+static void wwrite(uint16_t addr,const uint8_t* in,size_t n) {
+  SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));digitalWrite(CS_PIN,LOW);
+  SPI.transfer(addr>>8);SPI.transfer(addr&255);SPI.transfer(4);
+  for(size_t i=0;i<n;i++)SPI.transfer(in[i]);
+  digitalWrite(CS_PIN,HIGH);SPI.endTransaction();
+}
+static uint8_t wreg(uint16_t addr,uint32_t hz=1000000){uint8_t b=0;wread(addr,&b,1,hz);return b;}
+static bool wtest() {
+  versionr=wreg(0x0039); if(versionr!=4)return false;
+  for(unsigned i=0;i<16;i++)if(wreg(0x0039,1000000)!=4 || wreg(0x0039,8000000)!=4)return false;
+  // Scratch test of MAC register, before starting network, restore immediately.
+  uint8_t old[6], readback[6], pattern[6]={2,0xa5,0x5a,0x33,0xcc,0x19};
+  wread(0x0009,old,6);wwrite(0x0009,pattern,6);wread(0x0009,readback,6);
+  bool ok=!memcmp(pattern,readback,6);wwrite(0x0009,old,6);wread(0x0009,readback,6);
+  return ok&&!memcmp(old,readback,6);
+}
+static bool ramtest(){
+  volatile uint32_t sample[256];
+  for(unsigned i=0;i<256;i++)sample[i]=0x5aa5a55aU^(i*0x01010101U);
+  for(unsigned i=0;i<256;i++)if(sample[i]!=(0x5aa5a55aU^(i*0x01010101U)))return false;
+  return true;
+}
+static void flash_id(){
+  uint8_t tx[4]={0x9f,0,0,0};uint32_t ints=save_and_disable_interrupts();
+  flash_do_cmd(tx,jedec,4);restore_interrupts(ints);
+}
+static bool uarttest() {
+  // Internal PL011 loopback. RS485 driver is disabled at GPIO10 throughout.
+  digitalWrite(DIR_PIN,LOW);
+  while(uart_is_readable(uart1))uart_getc(uart1);
+  hw_set_bits(&uart_get_hw(uart1)->cr,UART_UARTCR_LBE_BITS);
+  const uint8_t test[]={0x55,0xaa,0x00,0xff,0x19};
+  uart_write_blocking(uart1,test,sizeof(test));uart_tx_wait_blocking(uart1);
+  bool ok=true;
+  for(uint8_t v:test){uint32_t t=millis();while(!uart_is_readable(uart1)&&millis()-t<100)delay(1);
+    if(!uart_is_readable(uart1)||uint8_t(uart_getc(uart1))!=v){ok=false;break;}}
+  hw_clear_bits(&uart_get_hw(uart1)->cr,UART_UARTCR_LBE_BITS);
+  while(uart_is_readable(uart1))uart_getc(uart1);
+  return ok;
+}
+static void status() {
+  if(spi_ok)phy=wreg(0x002e);
+  Serial.print("STATUS ");Serial.print(marker);
+  Serial.print(" ROLE=");Serial.print(role_name());
+  Serial.print(" CPU_HZ=");Serial.print(clock_get_hz(clk_sys));
+  Serial.print(" RAM=");Serial.print(ram_ok?"PASS":"FAIL");
+  Serial.print(" UID=");hexbytes(uid.id,8);
+  Serial.print(" JEDEC=");hexbytes(jedec+1,3);
+  Serial.print(" FLASH=");Serial.print((jedec[1]==0xef&&jedec[2]==0x40&&jedec[3]==0x18)?"PASS_16MB":"CHECK");
+  Serial.print(" VBUS=");Serial.print(digitalRead(VBUS_PIN));
+  Serial.print(" W5500_VER=0x");Serial.print(versionr,HEX);
+  Serial.print(" SPI=");Serial.print(spi_ok?"PASS":"FAIL");
+  Serial.print(" PHY=0x");Serial.print(phy,HEX);
+  Serial.print(" LINK=");Serial.print(spi_ok&&(phy&1)?"UP":"DOWN_OR_UNKNOWN");
+  Serial.print(" SPEED=");Serial.print(phy&2?"100":"10");
+  Serial.print(" DUPLEX=");Serial.print(phy&4?"FULL":"HALF");
+  Serial.print(" DHCP=");Serial.print(net_ok?"PASS":net_attempted?"NO_LEASE":"PENDING");
+  if(net_ok){Serial.print(" IP=");Serial.print(Ethernet.localIP());Serial.print(" MASK=");Serial.print(Ethernet.subnetMask());}
+  Serial.print(" UART1_INTERNAL=");Serial.print(uart_ok?"PASS":"FAIL");
+  Serial.print(" MODBUS_CRC=");Serial.print(crc_ok?"PASS":"FAIL");
+  Serial.print(" LED_HALF_MS=");Serial.print(current_role==Role::MASTER?100:current_role==Role::SLAVE?500:1000);
+  Serial.print(" LED_D26_STATE=");Serial.print(led_on?"ON":"OFF");
+  if(current_role==Role::SLAVE){
+    Serial.print(" UNIT=");Serial.print(SLAVE_UNIT);
+    Serial.print(" REPLY_DELAY_MS=");Serial.print(SLAVE_RESPONSE_DELAY_MS);
+    Serial.print(" SLAVE_RX=");Serial.print(slave_rx_count);
+    Serial.print(" SLAVE_TX=");Serial.print(slave_tx_count);
+    Serial.print(" SLAVE_IGNORED=");Serial.print(slave_ignored_count);
+    Serial.print(" SLAVE_PENDING=");Serial.print(slave_pending?1:0);
+  }else if(current_role==Role::MASTER){
+    Serial.print(" MASTER_TIMEOUT_MS=");Serial.print(MASTER_TIMEOUT_MS);
+  }
+  Serial.print(" RS485_DIR=");Serial.print(digitalRead(DIR_PIN));
+  Serial.print(" RX_BYTES=");Serial.print(rx_bytes);
+  Serial.print(" RTU_VALID=");Serial.print(valid_rtu);
+  Serial.print(" RTU_BAD=");Serial.println(invalid_rtu);
+}
+static void network() {
+  if(!spi_ok){Serial.println("NET SKIP SPI_FAIL");return;}
+  phy=wreg(0x002e);if(!(phy&1)){Serial.println("NET SKIP LINK_DOWN");return;}
+  Serial.println("NET DHCP START");net_attempted=true;
+  Ethernet.init(CS_PIN);
+  net_ok=Ethernet.begin(mac,6000,1500)==1;
+  if(net_ok){server.begin();Serial.print("NET DHCP PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
+  else Serial.println("NET DHCP NO_LEASE");
+}
+static void rs485_send(const uint8_t* data,size_t n){
+  // GPIO10 drives U5 DE and /RE together. Always return to receive mode.
+  digitalWrite(DIR_PIN,HIGH);
+  delayMicroseconds(80);
+  uart_write_blocking(uart1,data,n);
+  uart_tx_wait_blocking(uart1);
+  delayMicroseconds(110);
+  digitalWrite(DIR_PIN,LOW);
+}
+static bool crc_valid(const uint8_t* p,size_t n){
+  return n>=4 && crc16(p,n-2)==(uint16_t(p[n-2])|(uint16_t(p[n-1])<<8));
+}
+static void append_crc(uint8_t* p,size_t len_without_crc){
+  uint16_t c=crc16(p,len_without_crc);
+  p[len_without_crc]=uint8_t(c);
+  p[len_without_crc+1]=uint8_t(c>>8);
+}
+static void wait_receive(uint8_t* out,size_t cap,size_t& n,uint32_t timeout_ms){
+  n=0;uint32_t t=millis();uint32_t last=micros();
+  while(uint32_t(millis()-t)<timeout_ms){
+    while(uart_is_readable(uart1)){
+      uint8_t v=uart_getc(uart1);rx_bytes++;
+      if(n<cap)out[n++]=v;else { n=cap; }
+      last=micros();
+    }
+    if(n && uint32_t(micros()-last)>4500)break;
+    led_tick();
+    delayMicroseconds(150);
+  }
+}
+static void master_request(const uint8_t* request,size_t request_len,bool echo_mode,unsigned reg_count){
+  if(request_len>80 || request_len<4){Serial.println("RTU INVALID_ARGS");return;}
+  while(uart_is_readable(uart1))uart_getc(uart1);
+  frame_len=0;delay(6);
+  Serial.print("RTU_TX ");hexbytes(request,request_len);Serial.println();
+  rs485_send(request,request_len);
+  uint8_t response[96];size_t response_len=0;
+  wait_receive(response,sizeof(response),response_len,MASTER_TIMEOUT_MS);
+  bool ok=crc_valid(response,response_len);
+  bool exact=ok&&echo_mode&&response_len==request_len&&!memcmp(response,request,response_len);
+  bool standard=ok&&!echo_mode&&response_len==size_t(5+2*reg_count)&&response[0]==request[0]&&response[1]==3&&response[2]==2*reg_count;
+  bool exception=ok&&!echo_mode&&response_len==5&&response[0]==request[0]&&response[1]==0x83;
+  Serial.print("RTU_RESULT ");Serial.print(exact?"PASS_ECHO":standard?"PASS_FC03":exception?"EXCEPTION_VALID":response_len?"BAD_RESPONSE":"TIMEOUT");
+  Serial.print(" CRC=");Serial.print(ok?"PASS":"FAIL");
+  Serial.print(" DATA=");hexbytes(response,response_len);Serial.println();
+}
+static void rtu_read(unsigned id,unsigned addr,unsigned count) {
+  if(current_role!=Role::MASTER){Serial.println("ERR ROLE_NOT_MASTER");return;}
+  if(id<1||id>247||addr>65535||count<1||count>16||addr+count>65536){Serial.println("RTU INVALID_ARGS");return;}
+  uint8_t q[8]={uint8_t(id),3,uint8_t(addr>>8),uint8_t(addr),uint8_t(count>>8),uint8_t(count),0,0};
+  append_crc(q,6);
+  master_request(q,sizeof(q),false,count);
+}
+static uint8_t hexval(char c){
+  if(c>='0'&&c<='9')return uint8_t(c-'0');
+  if(c>='a'&&c<='f')return uint8_t(c-'a'+10);
+  if(c>='A'&&c<='F')return uint8_t(c-'A'+10);
+  return 255;
+}
+static void rtu_echo(const char* hex) {
+  if(current_role!=Role::MASTER){Serial.println("ERR ROLE_NOT_MASTER");return;}
+  size_t chars=strlen(hex);
+  if(!chars || chars>64 || (chars&1)){Serial.println("ERR echo expects 2..64 even hex digits");return;}
+  uint8_t q[80]={SLAVE_UNIT,0x41,0};
+  size_t n=chars/2;
+  for(size_t i=0;i<n;i++){
+    uint8_t a=hexval(hex[2*i]),b=hexval(hex[2*i+1]);
+    if(a>15||b>15){Serial.println("ERR nonhex");return;}
+    q[3+i]=uint8_t((a<<4)|b);
+  }
+  q[2]=uint8_t(n);append_crc(q,3+n);
+  master_request(q,n+5,true,0);
+}
+static void process_slave_frame(){
+  if(!crc_valid(frame,frame_len)){invalid_rtu++;slave_ignored_count++;return;}
+  valid_rtu++;slave_rx_count++;
+  if(frame[0]!=SLAVE_UNIT){slave_ignored_count++;return;}
+  if(slave_pending){slave_ignored_count++;return;}
+  size_t out=0;
+  if(frame[1]==0x41 && frame_len>=6 && frame[2]>=1 && size_t(frame[2])+5==frame_len){
+    memcpy(slave_reply,frame,frame_len);
+    out=frame_len;
+  }else if(frame[1]==3 && frame_len==8){
+    unsigned start=(unsigned(frame[2])<<8)|frame[3];
+    unsigned count=(unsigned(frame[4])<<8)|frame[5];
+    if(count==0||count>16||start+count>16){
+      slave_reply[0]=SLAVE_UNIT;slave_reply[1]=0x83;slave_reply[2]=2;
+      append_crc(slave_reply,3);out=5;
+    }else{
+      slave_reply[0]=SLAVE_UNIT;slave_reply[1]=3;slave_reply[2]=uint8_t(count*2);
+      for(unsigned i=0;i<count;i++){
+        unsigned a=start+i;
+        uint16_t v= a==0?0x2040:a==1?0x0658:a==2?0x0200:a==3?SLAVE_UNIT:
+          a==4?uint16_t(millis()/1000):a==5?uint16_t(slave_rx_count):
+          a==6?uint16_t(valid_rtu):a==7?uint16_t(invalid_rtu):
+          uint16_t(0xA500|a);
+        slave_reply[3+2*i]=uint8_t(v>>8);slave_reply[4+2*i]=uint8_t(v);
+      }
+      append_crc(slave_reply,3+count*2);out=5+count*2;
+    }
+  }else{slave_ignored_count++;return;}
+  slave_reply_len=out;slave_due_ms=millis()+SLAVE_RESPONSE_DELAY_MS;
+  slave_pending=true;
+  Serial.print("SLAVE_RX_ACCEPTED ");hexbytes(frame,frame_len);
+  Serial.print(" DELAY_MS=");Serial.println(SLAVE_RESPONSE_DELAY_MS);
+}
+static void passive_rx(){
+  while(uart_is_readable(uart1)){
+    uint8_t b=uart_getc(uart1);rx_bytes++;
+    if(frame_len<sizeof(frame))frame[frame_len++]=b;
+    frame_last=micros();
+  }
+  if(frame_len && uint32_t(micros()-frame_last)>4500){
+    if(current_role==Role::SLAVE)process_slave_frame();
+    else {
+      bool ok=crc_valid(frame,frame_len);
+      if(ok)valid_rtu++;else invalid_rtu++;
+      Serial.print("RS485_RX_UNSOLICITED CRC=");Serial.print(ok?"PASS":"BAD");
+      Serial.print(" DATA=");hexbytes(frame,frame_len);Serial.println();
+    }
+    frame_len=0;
+  }
+  if(current_role==Role::SLAVE && slave_pending && int32_t(millis()-slave_due_ms)>=0){
+    rs485_send(slave_reply,slave_reply_len);slave_tx_count++;
+    Serial.print("SLAVE_TX ");hexbytes(slave_reply,slave_reply_len);Serial.println();
+    slave_pending=false;
+  }
+}
+static void set_role(Role r){
+  if(slave_pending){Serial.println("ERR SLAVE_REPLY_PENDING");return;}
+  digitalWrite(DIR_PIN,LOW);
+  uart_tx_wait_blocking(uart1);
+  while(uart_is_readable(uart1))uart_getc(uart1);
+  frame_len=0;slave_reply_len=0;slave_pending=false;
+  current_role=r;led_last_toggle=millis();led_on=false;digitalWrite(LED_N,HIGH);
+  Serial.print("ROLE_SET ");Serial.println(role_name());
+}
+static void probe_drive(bool level){
+  digitalWrite(DIR_PIN,LOW);
+  uart_tx_wait_blocking(uart1);
+  gpio_set_function(TX_PIN,GPIO_FUNC_SIO);
+  gpio_put(TX_PIN,level);gpio_set_dir(TX_PIN,GPIO_OUT);
+  digitalWrite(DIR_PIN,HIGH);
+  delay(10);
+  unsigned txhi=0,txlo=0,dehi=0,delo=0;
+  for(unsigned i=0;i<280;i++){
+    if(gpio_get(TX_PIN))txhi++;else txlo++;
+    if(gpio_get(DIR_PIN))dehi++;else delo++;
+    delay(1);
+  }
+  digitalWrite(DIR_PIN,LOW);
+  Serial.printf("PROBE_PAD requested=%u TX_HIGH=%u TX_LOW=%u DIR_HIGH=%u DIR_LOW=%u\n",unsigned(level),txhi,txlo,dehi,delo);
+  gpio_set_function(TX_PIN,GPIO_FUNC_UART);
+  Serial.println(level?"PROBE_TX HIGH DONE":"PROBE_TX LOW DONE");
+}
+static void probe_sample(){
+  unsigned hi=0,lo=0,edges=0;bool last=gpio_get(RX_PIN);
+  uint32_t t=millis();
+  while(millis()-t<1500){
+    bool v=gpio_get(RX_PIN);if(v)hi++;else lo++;if(v!=last)edges++;last=v;
+    delayMicroseconds(100);
+  }
+  Serial.printf("PROBE_RX HIGH=%u LOW=%u EDGES=%u\n",hi,lo,edges);
+}
+static void command(char* cmd){
+  if(!strcmp(cmd,"role")){Serial.print("ROLE ");Serial.println(role_name());return;}
+  if(!strcmp(cmd,"role master")){set_role(Role::MASTER);return;}
+  if(!strcmp(cmd,"role slave")){set_role(Role::SLAVE);return;}
+  if(!strcmp(cmd,"role listen")){set_role(Role::LISTEN);return;}
+  if(!strcmp(cmd,"probe0")){probe_drive(false);return;}
+  if(!strcmp(cmd,"probe1")){probe_drive(true);return;}
+  if(!strcmp(cmd,"sample")){probe_sample();return;}
+
+  if(!strcmp(cmd,"status"))status();
+  else if(!strcmp(cmd,"net"))network();
+  else if(!strcmp(cmd,"boot"))reset_usb_boot(0,0);
+  else if(!strcmp(cmd,"help"))Serial.println("role [master|slave|listen] | status | net | rtu_read <unit> <reg0> <count1..16> | echo <hexbytes> | probe0 | probe1 | sample | boot. Default role LISTEN, selection volatile. 9600 8N1; slave unit2 1000ms reply; FC03 and diagnostic echo 0x41.");
+  else if(!strncmp(cmd,"echo ",5))rtu_echo(cmd+5);
+  else {unsigned a,b,c;char tail;if(sscanf(cmd,"rtu_read %u %u %u %c",&a,&b,&c,&tail)==3)rtu_read(a,b,c);else Serial.println("ERR unknown command; help");}
+}
+void setup(){
+  pinMode(DIR_PIN,OUTPUT);digitalWrite(DIR_PIN,LOW);
+  pinMode(LED_N,OUTPUT);digitalWrite(LED_N,HIGH);
+  pinMode(VBUS_PIN,INPUT);pinMode(INT_N,INPUT);
+  pinMode(CS_PIN,OUTPUT);digitalWrite(CS_PIN,HIGH);
+  pinMode(RST_N,OUTPUT);digitalWrite(RST_N,LOW);
+  Serial.begin(115200);
+  pico_get_unique_board_id(&uid);mac[0]=0x02;for(int i=1;i<6;i++)mac[i]=uid.id[i+2];
+  ram_ok=ramtest();flash_id();
+  SPI.setRX(MISO_PIN);SPI.setTX(MOSI_PIN);SPI.setSCK(SCLK_PIN);SPI.begin();
+  delay(20);digitalWrite(RST_N,HIGH);delay(180);spi_ok=wtest();
+  uart_init(uart1,RTU_BAUD);gpio_set_function(TX_PIN,GPIO_FUNC_UART);gpio_set_function(RX_PIN,GPIO_FUNC_UART);
+  uart_set_format(uart1,8,1,UART_PARITY_NONE);uart_set_hw_flow(uart1,false,false);
+  uart_ok=uarttest();
+  const uint8_t check[]={1,3,0,0,0,10};crc_ok=crc16(check,6)==0xcdc5;
+  // Blink regardless of diagnosis result, so optical LED can be checked separately.
+  led_on=false;digitalWrite(LED_N,HIGH);led_last_toggle=millis();
+  Serial.println(marker);status();
+}
+void loop(){
+  led_tick();
+  while(Serial.available()){
+    char c=Serial.read();
+    if(c=='\r'||c=='\n'){if(line_len){line[line_len]=0;command(line);line_len=0;}}
+    else if(line_len<sizeof(line)-1)line[line_len++]=c;
+    else line_len=0;
+  }
+  passive_rx();
+  if(spi_ok&&millis()-last_link>=1000){last_link=millis();phy=wreg(0x002e);if((phy&1)&&!net_attempted)network();}
+  if(net_ok){Ethernet.maintain();EthernetClient c=server.available();if(c){char b[8]={0};size_t n=0;uint32_t t=millis();while(c.connected()&&millis()-t<300&&n<sizeof(b)-1){if(c.available()){char ch=c.read();if(ch=='\n')break;if(ch!='\r')b[n++]=ch;}else delay(1);}if(!strcmp(b,"PING"))c.println("EM-HA-FU-0.1.0 PONG");c.stop();}}
+  if(millis()-last_status>=2000){last_status=millis();status();}
+  delay(1);
+}
