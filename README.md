@@ -1,40 +1,138 @@
-# energy-meter-ha-fu
+# Energy Meter HA-FU
 
-Integration einer bestehenden **Energy Meter RP2040**-Platine mit zwei bidirektionalen Energie-/Strommessern ueber **Modbus RTU (RS485)**. Initialisiert am 2026-12-04 auf LLO Desktop Agent.
+Stand: 2026-12-04 | Hardware RC0.6.58 | Live-Firmware EM-HA-FU-0.1.0
 
-## Projektziel
-- Zwei externe bidirektionale Zaehler/Messgeraete als getrennte Modbus-RTU-Slaves erkennen, adressieren und auslesen.
-- Signierte Leistungs-/Energieflusswerte erst nach Herstellerdokumentation korrekt interpretieren.
-- Spaeteren Transport/Integration (z. B. Home Assistant) getrennt spezifizieren; derzeit keine Zusage zu Protokoll oder Registermapping.
+## 1. Ziel und Status
 
-## Bereits vorhandene Referenzprojekte (nicht veraendern)
-- Hardware/PCB: `../energie-meter-rp2040/` (KiCad, RC0.6.58).
-- Aktuelle Hardware-Werkstattfirmware: `../energie-meter-rp2040/Firmware_BoardTest_Unified/`, Anleitung `ANLEITUNG_DE.md`, Version `EM-RC0658-BOARDTEST-1.0.0`.
-- Separates Firmwareprojekt: `../Energy Meter/` (enthaelt u.a. andere Anwendungen; nicht ungeprueft ueberschreiben).
+Universelles, konfigurierbares Modbus-RTU-Energie-Gateway auf der bestehenden RP2040-Platine mit W5500 Ethernet, DHCP, eingebetteter Web-App, REST und WebSocket. Mehrere bidirektionale Zaehler unterschiedlicher Typen koennen ohne Firmware-Neubau hinzugefuegt, benannt und abgefragt werden, sofern ein passender Treiber bereits enthalten ist. Home Assistant ist ein spaeterer API-Client. Dieses Dokument ist die Architekturplanung, nicht der Nachweis einer bereits implementierten Web-App.
 
-## Gesicherte Platineninformationen
-- Controller: RP2040.
-- RS485: GP8 UART1 TX, GP9 UART1 RX, GP10 Transceiver-Richtung (HIGH sendet, LOW empfaengt).
-- Stecker J5: Pin 1 A+, Pin 2 B-, Pin 3 GND, Pin 4 Schirm. Auf demselben Bus A zu A, B zu B, GND zu GND; keine +5V-Verbindung.
-- R44: optionale 120-Ohm-Terminierung; R45/R46: optionale 680-Ohm-Bias-Widerstaende, laut Standard-BOM DNP. Abschluss/Bias nach kompletter Bus-Topologie pruefen.
-- Werkstattfirmware: USB-CDC 115200 Baud, textbasierte Kommandos, Startzustand LISTEN (kein aktives Senden). Sie ist ein Diagnosewerkzeug, **noch kein fertig implementierter Zaehler-Master**.
-- Vorbefund: Bei einer zweiten Platine wurde eine kalte Loetstelle an U5 Pin 4 (DI) dokumentiert. Nur als historische Diagnoseinformation.
+## 2. Verifizierter Ausgangspunkt (04.12.2026)
 
-## Erste Bestandsaufnahme (2026-12-04)
-- Der LLO Desktop meldet gegenwaertig COM12, COM14 und COM17 als USB-Seriellgeraete (VID 2E8A); COM1 und COM3 sind andere Systemports.
-- Diese COM-Nummern sind dynamisch. UID und `status`-Antwort muessen den tatsaechlich angeschlossenen Boards eindeutig zugeordnet werden. Die reine Port-Liste beweist noch keine funktionsfaehige Modbus-RTU-Kommunikation.
-- Keine Geraeteadresse, Baudrate oder Register der beiden externen Zaehler bekannt; keine Modbus-Write-Befehle ausfuehren, bevor Modell, Verkabelung und Registerliste verifiziert sind.
+- Projekt: C:\ASH\Workspace\Projects\energy-meter-ha-fu
+- Historische Referenzen (unveraendert): ../energie-meter-rp2040/ (KiCad RC0.6.58), ../energie-meter-rp2040/Firmware_BoardTest_Unified/ (Werkstattfirmware), ../Energy Meter/ (separate Anwendungen).
+- RP2040 UID E462644007344333; USB COM12 (dynamisch), USB-Konsole 115200.
+- 16 MiB Flash laut Picotool; RP2040 264 KiB SRAM. PlatformIO meldete 262144 Bytes nutzbaren RAM im bisherigen Build.
+- GPIO8 UART1 TX, GPIO9 RX, GPIO10 DE//RE (HIGH TX, LOW RX). J5: 1 A+, 2 B-, 3 GND, 4 Schirm. R44 optional 120 Ohm, R45/R46 optional 680 Ohm Bias laut Standard-BOM DNP; Bus-Topologie und Isolation pruefen.
+- W5500 SPI0: GP4 MISO, GP5 CS, GP6 SCLK, GP7 MOSI, GP20 INT, GP21 RESET.
+- Firmware EM-HA-FU-0.1.0, Git 3115e53: Build PASS, 9572 Bytes RAM, 62776 Bytes Flash; Picotool load/verify PASS, Boot und USB-Status PASS.
+- Modbus 9600 8N1, vier vom Benutzer konfigurierte IDs. FC03, Adresse 0, Anzahl 2: vier Antworten mit gueltiger CRC, keine Timeouts:
 
-## Naechste Schritte
-1. Fotos beider Messgeraete mit Typenschild und Klemmenbezeichnungen aufnehmen; Herstellerdatenblaetter/Registertabellen und Parameter fuer Baudrate, Paritaet, Stopbits und vorhandene Slave-IDs bestimmen.
-2. Aktive RP2040-USB-Konsole(n) anhand USB-ID/UID und read-only `status` pruefen. Vor einer Busabfrage verifizieren, welche Platine den Bus als Master treiben soll.
-3. Bus-Topologie, Versorgung, Massebezug, Terminierung/Bias und Identitaet der Teilnehmer dokumentieren.
-4. Adresskonflikt sicher aufloesen: Zwei ab Werk gleiche IDs nie parallel mit Schreibkommandos adressieren; einzelne Zaehler isoliert konfigurieren und Einstellung lesend verifizieren.
-5. Lesende Modbus-Tests mit dokumentierten Registern durchfuehren, inklusive Vorzeichen, Skalierung, Wortreihenfolge, CRC, Timeouts und Fehlerbehandlung.
-6. Erst danach HA-/Anwendungs-Schnittstelle und Firmware-Anpassungen planen.
+| ID | Typ | RTU-Antwort hex | Register 0/1 |
+|---|---|---|---|
+| 1 | B+G E-Tech WS100-1943 | 01030400000000FA33 | 0000 / 0000 |
+| 2 | B+G E-Tech WS100-1943 | 02030400000000C933 | 0000 / 0000 |
+| 3 | DAC1100 V2 | 03030400005BEE628F | 0000 / 5BEE |
+| 4 | DAC1100 V2 | 04030400005BED544E | 0000 / 5BED |
 
-## Sicherheit
-Dies ist ausschliesslich Projektaufbau und passive USB-/Port-Bestandsaufnahme. Keine Firmware geflasht, keine Zaehlerparameter geschrieben, keine aktive Modbus-Busprobe. Arbeiten an netzspannungsfuehrenden Zaehlern nur spannungsfrei bzw. durch Elektrofachkraefte unter geeigneten Schutzmassnahmen.
+Registerbedeutung noch nicht verifiziert. Benutzer meldete keine Last bzw. Nullanzeigen. UART1 interner Test und CRC-Selbsttest PASS. W5500 SPI PASS, Ethernet-Link wechselte zwischen UP und DOWN, DHCP NO_LEASE; Netzwerk-End-to-End noch OFFEN. Nach Test ROLE=LISTEN, keine Zaehlerparameter geschrieben. Historische zweite Platine hatte kalte Loetstelle U5 Pin 4 DI; repariert laut Referenzdokumentation.
 
-## Live commissioning 2026-12-04 / v0.1.0
-Four meters (user configured 9600 8N1): WS100-1943 IDs 1/2; DAC1100 V2 IDs 3/4. Firmware forked from unified boardtest, UART parity NONE, marker EM-HA-FU-0.1.0. Build PASS (RAM 9572, flash 62776 bytes). Picotool load/verify PASS, UID E462644007344333, COM12. FC03 address 0 count 2: ID1 01030400000000FA33; ID2 02030400000000C933; ID3 03030400005BEE628F; ID4 04030400005BED544E. All four PASS CRC, no timeout. Returned to LISTEN. Register meanings not yet verified; Ethernet DHCP no lease, link fluctuated. Original hardware and firmware repositories unchanged. Next: vendor register maps, FC04 if required, repeat polling, decode measurements. No meter settings written.
+## 3. Architektur (Entwurf)
+
+RS485-Zähler -> Modbus scheduler -> driver registry -> normalized snapshots -> REST/WebSocket -> Browser / Home Assistant.
+
+- Core 0: W5500 exklusiv, DHCP/Link-State, nichtblockierender HTTP/WebSocket-Server, statische Assets, API, Konfigurationsvalidierung und koordinierte Flash-Speicherung.
+- Core 1: UART1 exklusiv, ein RTU-Request gleichzeitig, zeitgesteuerter Polling-Scheduler, Treiber und Fehlerstatistik. Keine Netzwerkzugriffe.
+- Core-uebergreifend: begrenzte Queue fuer Konfigurationsupdates, atomar publizierter konsistenter Snapshot (Mutex oder Double Buffer mit klarer Ownership); keine UART-/Netzwerkzugriffe aus dem falschen Core. Keine Locks ueber I/O oder Flash halten.
+- Watchdog/Fault-Recovery, Boot mit validierter Konfiguration, kein unbeabsichtigtes Modbus-Schreiben. Konfiguration kann auch ohne Netzwerk/Zaehler ueber USB diagnostiziert werden.
+- Speicherbudget statisch begrenzen; keine unbegrenzten JSON-Strings, Requests oder Clientqueues. W5500 besitzt 8 Hardware-Sockets; HTTP/WS-Clients und DHCP-/Reserve-Sockets explizit budgetieren. Ziel fuer MVP: 2 WS-Clients plus HTTP, erst nach Lasttest erhoehen.
+
+## 4. Dynamische Geraetekonfiguration
+
+Vorschlag: maximal 32 konfigurierte Zaehler fuer MVP, keine feste Bindung an IDs 1..4. Modbus-Unicast 1..247, aber 247 Adressen sind keine Zusage fuer 247 physische Geraete; RS485-Last, Topologie, Leitung, Terminierung, Baudrate, RAM und Abfragezeit begrenzen die reale Anzahl. Erweiterung nach Messung.
+
+Jeder Datensatz hat stabile lokale device_id (nicht Slave-Adresse oder Anzeigename), slave_id (1..247, eindeutig pro Bus), driver_type aus Treiberkatalog, frei waehlbaren UTF-8-Kurztext name (Vorschlag max. 48 Bytes), enabled, poll_interval_ms (Vorschlag 1000), optionale Standort-/Richtungsmetadaten. Globale Busparameter 9600 8N1; alle Teilnehmer muessen kompatibel sein. Geraetedeaktivierung, Bearbeiten, Loeschen, Testlesen. Konfigurationsrevision gegen konkurrierende Aenderungen; ungueltige/doppelte IDs ablehnen.
+
+Beispiel (Namen nur Platzhalter, keine bestaetigte Zuordnung):
+```json
+{
+  "schema_version": 1,
+  "revision": 1,
+  "bus": {"baud": 9600, "data_bits": 8, "parity": "none", "stop_bits": 1},
+  "devices": [
+    {"device_id":"m001","slave_id":1,"driver_type":"ws100_1943","name":"Spuelmaschine","enabled":true,"poll_interval_ms":1000},
+    {"device_id":"m002","slave_id":2,"driver_type":"ws100_1943","name":"Waschmaschine","enabled":true,"poll_interval_ms":1000},
+    {"device_id":"m003","slave_id":3,"driver_type":"dac1100_v2","name":"Trockner","enabled":true,"poll_interval_ms":1000},
+    {"device_id":"m004","slave_id":4,"driver_type":"dac1100_v2","name":"Ofen","enabled":true,"poll_interval_ms":1000}
+  ]
+}
+```
+IDs 14/15 etc. werden genauso konfiguriert. Aenderung von slave_id in der Web-App aendert nur die Zieladresse im Gateway, NICHT die physische Adresse im Zaehler. Physische Adressvergabe bleibt ein getrenntes, bewusst autorisiertes Inbetriebnahmeverfahren; keine Broadcast-/Register-Writes im MVP.
+
+## 5. Persistenz und Flash
+
+Die 16 MiB externen QSPI-Flash bieten Platz fuer Firmware, Web-Assets und Konfiguration. Aktuell board_build.filesystem_size=0MB, also noch kein reservierter FS-Bereich; vor Implementierung die tatsaechliche Arduino-Pico-Flash-/Linkeraufteilung pruefen. Vorschlag: 1 MiB LittleFS fuer Konfiguration und optionale Dateien; Web-App als komprimierte, versionierte Firmware-Assets, damit sie auch bei defekter Konfiguration verfuegbar bleibt. Keine Annahme eines vorhandenen OTA-Slots. Konfiguration beim Update erhalten, Layout explizit testen.
+
+- Zwei Konfigurationsgenerationen A/B mit schema_version, revision, Laenge und CRC32, jeweils erst nach komplettem Schreiben/Lesen und Validierung aktivieren; beim Boot hoechste gueltige Revision nutzen. Keine Annahme, dass ein Dateisystem allein jede Stromunterbrechung uebersteht.
+- Factory defaults bei beiden ungueltigen Generationen; sichtbare Diagnose, sichere Bus-Stilllegung bei fehlender Konfiguration.
+- Nur bei ausdruecklichem Speichern und tatsaechlicher Aenderung schreiben, keine sekundenweisen Messwerte im Flash; Wear-Limit, Debounce, optionaler JSON-Export/Import ohne Geheimnisse.
+- RP2040 XIP-Flash-Schreiben stoppt/koordiniert beide Cores gemaess SDK/Core-API; vor Save laufenden RTU-Request abschliessen, Core1 pausieren/quittieren, Watchdog/Netzwerk-Latenz beruecksichtigen. Reboot-/Power-cut-Test obligatorisch.
+- Keine automatische Historien-Datenbank im MCU; Langzeitdaten in Home Assistant oder externem Server.
+
+## 6. Modbus-Treiber und Scheduler
+
+Treiberkatalog: ws100_1943 und dac1100_v2; weitere Typen durch Firmware-Erweiterung. Registermaps aus exakter Herstellerdokumentation inkl. FC03/FC04, Null-/Eins-basierter Adresse, Datentyp, Signedness, Byte-/Wordorder, Einheit, Faktor und Fehlerwert. Keine Dekodierung nach Vermutung. Gruppierte zusammenhaengende Register lesen, CRC/Slave-ID/FC/Bytecount pruefen. Rohdaten-Diagnose separat.
+
+Messwertmodell: voltage_v, current_a, active_power_w (Vorzeichen: Bezug positiv, Einspeisung negativ, nach Hersteller-Richtungsabgleich), optional reactive_power_var, apparent_power_va, power_factor, frequency_hz, energy_import_kwh, energy_export_kwh. Nicht unterstuetzte Werte null, niemals erfundene Null. Energiewerte als kumulative Zaehler; Reset/Rollover separat behandeln.
+
+Round-robin mit Faelligkeitszeiten, pro Teilnehmer Timeout und Backoff, keine Verhungern gesunder Teilnehmer bei Offline-Geraet. Ziel 1 s pro Geraet fuer vier Zaehler nur bei gemessener Buskapazitaet. 9600 8N1: ca. 1.04 ms je Zeichen; FC03 8-Byte Anfrage + 9-Byte Antwort ca. 17.7 ms reine Drahtzeit plus RTU-Pausen und Geraetelatenz. Konservativer Framegap >= 3.5 Zeichen; Timeout/Retry anhand Messung festlegen. Bei mehr Teilnehmern Aktualisierungsrate anzeigen statt unrealistische 1-s-Garantie. Fehlerzaehler, last_ok, sample_age, Timeout/CRC/Exception getrennt.
+
+## 7. Web-App und Netz
+
+DHCP mit stabiler pro Board abgeleiteter/gespeicherter MAC; IP/Link/DHCP-Status per USB. DHCP-Reconnect und Wiederanmeldung der Clients. Optional statische IP und Hostname spaeter; mDNS erst nach Verifikation. Kein Internetzugriff erforderlich; UI lokal aus Flash (HTML/CSS/JS, keine CDN-Abhaengigkeit).
+- Dashboard: Karten/Tabelle pro Zaehler, Namen/IDs/Typ, Live-Werte, Bezugs-/Einspeiserichtung, Online/Stale/Offline, letzte Aktualisierung; optional Gesamtsummen nur fuer nicht ueberlappende Messkreise.
+- Konfiguration: Liste, Hinzufuegen/Bearbeiten/Loeschen, Typ-Dropdown, ID, Name, Abfrageintervall, Aktiv, Testlesen, Speichern, Export/Import.
+- Diagnose: Firmware/UID/IP/Uptime/RAM, Bus-Statistik, Fehler pro Geraet, WebSocket-Clients, Flash-Konfigurationsrevision.
+- Zugriffsschutz: keine Portweiterleitung ins Internet. Read API und Admin-API trennen; Admin-Authentisierung vor produktiver Nutzung, Origin-/CSRF-Schutz, Eingabe- und Groessenlimits, keine voreingestellten oeffentlichen Passwoerter. HTTP ohne TLS nur vertrauenswuerdiges isoliertes LAN; bei Bedarf TLS am Reverse Proxy. Keine unautorisierte Konfigurationsaenderung.
+
+## 8. Versionierter Schnittstellenvertrag (Vorschlag v1)
+
+REST JSON /api/v1:
+- GET /api/v1/info : Firmware, Board-ID, IP, Uptime, API-Version, Bus-/Systemstatus.
+- GET /api/v1/drivers : unterstuetzte Typen und Messwertfaehigkeiten.
+- GET /api/v1/devices : aktuelle Geraeteliste mit Konfigurationsrevision.
+- GET /api/v1/measurements : kompletter konsistenter Snapshot aller Geraete.
+- GET /api/v1/devices/{device_id}/measurements : Einzel-Snapshot.
+- GET /api/v1/config ; PUT /api/v1/config : autorisierter validierter Konfigurationsabruf/-save mit erwarteter revision (Konflikt HTTP 409); Fehler HTTP 400/413, keine Teilupdates.
+- POST /api/v1/devices/{device_id}/test : begrenzter lesender Kommunikationstest, kein Schreibzugriff auf Zaehler.
+
+WebSocket /ws/v1: nach Connect hello (api_version, boot_id), kompletter snapshot, danach measurement_updates (gebuendelt, monotone seq innerhalb boot_id), config_changed, status, heartbeat. Client reconnect mit Backoff und neuem Snapshot; REST als Fallback. Ping/Pong, begrenzte Framegroesse und Clients; langsame Clients trennen oder neuesten Snapshot statt wachsender Queue senden.
+
+Beispiel (illustrativ, KEINE echten Messwerte):
+```json
+{
+  "type":"measurement_update","api_version":1,"boot_id":"example","seq":42,
+  "device_id":"m003","slave_id":3,"driver_type":"dac1100_v2",
+  "status":"ok","sample_uptime_ms":12500,"age_ms":15,
+  "values":{"voltage_v":230.1,"current_a":0.0,"active_power_w":0.0,
+    "energy_import_kwh":null,"energy_export_kwh":null}
+}
+```
+Boot-ID + monotone Zeit bis eine optionale UTC-Zeitquelle synchronisiert ist; keine erfundene Echtzeit. Status ok/stale/offline/disabled/unsupported; bei Ausfall letzte gueltige Werte mit Alter und Qualitaet kennzeichnen, nicht auf 0 setzen. API-Version und stabile device_id bleiben auch bei Umbenennung/Slave-ID-Wechsel konstant.
+
+## 9. Home Assistant
+
+MVP: REST-API als dokumentierte und testbare Basis fuer REST-Sensoren oder eine spaetere eigene Integration. WebSocket ist ein eigener Gateway-Vertrag und wird nicht automatisch von HA als Integration verstanden. Spaeter optional MQTT mit HA Discovery (Broker extern) oder eigene HA-Integration mit WebSocket-Reconnect. Keine MQTT-Implementierung im ersten MVP beschlossen.
+Stabile unique_id aus Gateway-ID + device_id + Messgroesse; Name frei aenderbar. HA device_class voltage/current/power/energy/frequency, state_class measurement fuer Momentanwerte und total_increasing fuer nachgewiesen monoton kumulative Import-/Exportzaehler. Availability aus Qualitaetsstatus; kWh getrennt in beide Richtungen. Keine Doppelzaehlung ueber ueberlappende Stromkreise.
+
+## 10. Umsetzung und Abnahme
+
+| Gate | Inhalt | Abnahmekriterium |
+|---|---|---|
+| G0 | V0.1.0 Hardware | ERLEDIGT: vier FC03-Antworten, Build/Flash/CRC PASS |
+| G1 | Registerprofile | Herstellerquellen, FC03/04, Rohwerte gegen Display, beide Richtungen/Einheiten; wiederholte Reads aller vier |
+| G2 | Scheduler + Datenmodell | Zyklisch vier Zaehler, Offline-Simulation, Zeitbudget, stabile Messwert-Snapshots |
+| G3 | Netzwerk | W5500 Link stabil, DHCP-Lease und HTTP-Roundtrip, Kabel-/DHCP-Recovery |
+| G4 | REST + WebSocket + UI | Browser lokal, Live-Update, API-Vertrag, Reconnect, langsamer Client, kein Blockieren der RTU |
+| G5 | Konfiguration + Flash | Add/Edit/Delete/Disable, IDs 14/15, doppelte IDs abgelehnt, Neustart und Stromunterbrechung beim Save, Wear-/Layout-Test |
+| G6 | Home Assistant + Lasttest | HA-Import/Export, Availability, mehrere Clients, 4 reale und weitere simulierte Teilnehmer bis MVP-Limit, RAM/Stack/Watchdog |
+
+Vorgeschlagene Struktur: src/main.cpp (Komposition), src/modbus/, src/meters/, src/state/, src/net/, src/api/, src/config/, web/, tests/, tools/, docs/. Erst refaktorieren nach G1 und reproduzierbarem Live-Test. Keine bestehenden Originalprojekte aendern, kein ungeprueftes Flashen fremder UID.
+
+## 11. Offene Entscheidungen
+
+- Herstellerregistertabellen und genaue Firmwarevarianten beider Zaehler verifizieren.
+- Physische Zuordnung der vier IDs zu Haushaltsgeraeten vom Benutzer festlegen.
+- Maximalzahl 32, 1 MiB FS, 1-s-Zielintervall, Core-Aufteilung, API-Namen und MQTT-Option sind Architekturvorschlaege, nicht bereits getestete Zusagen.
+- DHCP-/Link-Problem noch zu untersuchen; keine IP-Adresse bestaetigt.
+- Keine neue Firmware im Architektur-Schritt geflasht; aktueller Live-Stand bleibt V0.1.0 im LISTEN-Modus.
+- Netzspannungsarbeiten nur spannungsfrei bzw. durch Elektrofachkraefte unter geeigneten Schutzmassnahmen.
