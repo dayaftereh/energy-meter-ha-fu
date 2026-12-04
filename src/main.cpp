@@ -421,8 +421,14 @@ static_assert(sizeof(SavedConfig)<CONFIG_COMMIT_OFFSET,"Config must fit bank dat
 static_assert(sizeof(BankMarker)<=CONFIG_PAGE_SIZE,"Commit marker must fit final page");
 static int config_active_bank=-1; // -1 = schema1/2 legacy or defaults
 static uint32_t config_sector_offset(unsigned bank){
+#if defined(ENERGY_METER_OTA_LAB)
+  // The OTA-lab linker excludes the final 8KiB from LittleFS.
+  // Keep the existing A/B physical bank addresses unchanged.
+  return 0x00FFE000u+(bank*CONFIG_SECTOR_SIZE);
+#else
   uintptr_t legacy=reinterpret_cast<uintptr_t>(&_EEPROM_start)-XIP_BASE;
   return static_cast<uint32_t>(legacy-(bank==0?CONFIG_SECTOR_SIZE:0));
+#endif
 }
 static const uint8_t* config_sector(unsigned bank){
   return reinterpret_cast<const uint8_t*>(XIP_BASE+0x00FFE000u+(bank*CONFIG_SECTOR_SIZE));
@@ -483,7 +489,13 @@ static void config_load(){
   // Check size/alignment before touching any flash: only the two final sectors
   // are used. Linker places _EEPROM_start at 0x10fff000 for the 16-MiB target.
   uintptr_t offset=reinterpret_cast<uintptr_t>(&_EEPROM_start)-XIP_BASE;
+#if defined(ENERGY_METER_OTA_LAB)
+  // In the lab linker _EEPROM_start is the boundary BEFORE our own two sectors.
+  // EEPROM must never be used on this firmware; only custom A/B flash writes.
+  if(offset!=0x00FFD000u){Serial.println("CFG_FLASH_LAYOUT_UNEXPECTED");return;}
+#else
   if(offset!=0x00FFF000u){Serial.println("CFG_FLASH_LAYOUT_UNEXPECTED");return;}
+#endif
   SavedConfig a={},b={};
   bool va=config_bank_valid(0,&a),vb=config_bank_valid(1,&b);
   if(va||vb){
