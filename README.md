@@ -1,3 +1,5 @@
+**Open Source:** Originale Projektbeiträge stehen unter der [MIT-Lizenz](LICENSE). Ausnahmen und Rechteprüfung für Fremdbibliotheken, Herstellerdatenblätter und 3D-Modelle: [Third-Party Notices](THIRD_PARTY_NOTICES.md). Der erste GitHub-Release-Checker für signierte OTA-Pakete ist dokumentiert in [G13](docs/g13-open-source-github-release-updates.md); derzeit ist noch kein stabiles GitHub Release verfügbar. Die Updateprüfung läuft bislang hostseitig, noch nicht in der Firmware-Weboberfläche.
+
 # Energy Meter HA-FU - Gemeinsames Produktrepository
 
 **Monorepo-Stand 2026-12-05:** Firmware + Weboberflaeche + REST/OTA, KiCad RC0.6.58 mit Gerber/STEP/BOM und FreeCAD-Konstruktionen, dokumentierte Release-Artefakte sowie vorbereitetes Home-Assistant-Projektverzeichnis. Dies ist das **eine zentrale Entwicklungsrepository**, nicht zwei unabhaengig zu pflegende Kopien.
