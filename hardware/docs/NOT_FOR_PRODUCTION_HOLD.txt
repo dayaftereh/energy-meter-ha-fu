@@ -1,0 +1,1 @@
+RC0.6.58: review-only release data. Four copper layers, silk-only after RC0.6.57. OPEN manufacturing hold: Y1 capacitors C66/C67, T1/J6 isolation & HiPot, vias/tenting, SW1/SW2 hardware contact map, thermals, USB/Ethernet first article, controlled impedance where required. No production approval or order.

@@ -1,0 +1,150 @@
+{
+  "schema": "energy-meter-jlcpcb-fabrication-profile/v1",
+  "date": "2026-10-30",
+  "authoring_note": "Project-specific exact JLCPCB stackup and observed JLC official web calculator outputs. Does not silently replace routed widths and is NOT the manufacturer's fabrication certificate.",
+  "space_kicad_reference": {
+    "library_path": "/KiCAD/GENERAL_PURPOSE_GUIDE_v1.26.md",
+    "guide_version": "1.26",
+    "sections": [
+      "46 Vierlagen-PCB-Stackup",
+      "47 Verbindliche KiCad-Netzklassen",
+      "47.1 Via-Untergrenze JLCPCB",
+      "49 Impedanz- und Fertigerfreigabe"
+    ],
+    "reference_role": "Generic starting policy and mandatory fab signoff; NOT a final impedance geometry for this JLCPCB stackup"
+  },
+  "manufacturer": {
+    "name": "JLCPCB",
+    "stackup_code": "JLC04161H-3313",
+    "layers": 4,
+    "nominal_board_thickness_mm": 1.6,
+    "outer_copper_oz": 1,
+    "inner_copper_oz": 0.5,
+    "outer_copper_mm": 0.035,
+    "inner_copper_mm": 0.0152,
+    "finish_mask": "standard; calculator includes soldermask",
+    "layer_sequence": [
+      {
+        "name": "L1",
+        "kicad": "F.Cu",
+        "material": "Copper",
+        "thickness_mm": 0.035
+      },
+      {
+        "name": "L1_L2",
+        "material": "3313 prepreg",
+        "thickness_mm": 0.0994,
+        "relative_permittivity": 4.1
+      },
+      {
+        "name": "L2",
+        "kicad": "In1.Cu",
+        "material": "Copper GND plane",
+        "thickness_mm": 0.0152
+      },
+      {
+        "name": "L2_L3",
+        "material": "FR4 core",
+        "thickness_mm": 1.265,
+        "relative_permittivity": 4.6
+      },
+      {
+        "name": "L3",
+        "kicad": "In2.Cu",
+        "material": "Copper power/slow",
+        "thickness_mm": 0.0152
+      },
+      {
+        "name": "L3_L4",
+        "material": "3313 prepreg",
+        "thickness_mm": 0.0994,
+        "relative_permittivity": 4.1
+      },
+      {
+        "name": "L4",
+        "kicad": "B.Cu",
+        "material": "Copper",
+        "thickness_mm": 0.035
+      }
+    ]
+  },
+  "source_urls": {
+    "stackup": "https://jlcpcb.com/impedance",
+    "official_calculator": "https://jlcpcb.com/pcb-impedance-calculator",
+    "calculator_user_guide": "https://jlcpcb.com/help/article/user-guide-to-the-jlcpcb-impedance-calculator"
+  },
+  "measurements_from_official_web_calculator": {
+    "page_selected": "JLC04161H-3313(Finished thickness1.56mm±10%)",
+    "board": "Rigid 4 layers 1.6mm 0.5oz inner 1oz outer",
+    "geometry": "Differential Pair (Non coplanar)",
+    "signal_layer": "L1",
+    "reference_layer": "L2",
+    "unit": "mm",
+    "verified_date": "2026-10-30",
+    "cases": [
+      {
+        "netclass": "USB_DIFF_90R",
+        "target_ohms": 90,
+        "requested_gap_mm": 0.15,
+        "recommended_width_mm": 0.1356,
+        "displayed_gap_mm": 0.1501,
+        "actual_netclass_width_mm": 0.2,
+        "actual_netclass_gap_mm": 0.15
+      },
+      {
+        "netclass": "ETH_MDI_100R",
+        "target_ohms": 100,
+        "requested_gap_mm": 0.18,
+        "recommended_width_mm": 0.1151,
+        "displayed_gap_mm": 0.1801,
+        "actual_netclass_width_mm": 0.17,
+        "actual_netclass_gap_mm": 0.18
+      },
+      {
+        "netclass": "ETH_CABLE_100R",
+        "target_ohms": 100,
+        "requested_gap_mm": 0.18,
+        "recommended_width_mm": 0.1151,
+        "displayed_gap_mm": 0.1801,
+        "actual_netclass_width_mm": 0.17,
+        "actual_netclass_gap_mm": 0.18
+      }
+    ],
+    "interpretation": "These are JLCPCB calculator geometry outputs for selected settings, NOT measured impedance, not an IPC estimate, not signoff. Track width discrepancy does not equal percentage impedance discrepancy."
+  },
+  "guide_start_examples_NOT_production": {
+    "stackup_total_mm": 1.6,
+    "outer_and_inner_copper_mm": 0.035,
+    "L1_L2_mm": 0.15,
+    "core_L2_L3_mm": 1.14,
+    "L3_L4_mm": 0.15,
+    "erca": 4.2,
+    "styleguide_mdi_width_gap_mm": [
+      0.18,
+      0.18
+    ],
+    "styleguide_cable_width_gap_mm": [
+      0.2,
+      0.2
+    ],
+    "styleguide_usb_width_gap_mm": [
+      0.2,
+      0.15
+    ],
+    "styleguide_regular_vias_min_drill_mm": 0.2,
+    "styleguide_regular_vias_min_outer_mm": 0.45
+  },
+  "project_manufacturing_rules": {
+    "critical_L1_reference_L2": "solid uninterrupted GND plane except justified keepouts",
+    "L3": "power and slow nets; fast diff only by reviewed exception",
+    "L4": "slow/GND as contiguous as practicable",
+    "physical_critical_widths": "retain current routing until valid reroute plan; do not blindly set netclass width with no DRC",
+    "vendor_approval_required": true
+  },
+  "findings": [
+    "Project stackup already matches JLC04161H-3313, but its USB and Ethernet routed geometries do not match this official calculator result.",
+    "Generic guide's 5mm Y1 capacitor footprint examples are overridden in candidate by selected Murata 10mm lead pitch datasheets; no modification to canonical guide.",
+    "Current cable-side RX skew, MDI layer changes and absent supplier impedance signoff remain independent blockers."
+  ],
+  "release_approved": false
+}

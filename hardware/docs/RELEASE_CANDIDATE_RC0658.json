@@ -1,0 +1,14 @@
+{
+  "schema": "energy-meter-release-candidate/v1",
+  "name": "RC0.6.58",
+  "date": "2026-11-06",
+  "status": "PREPRODUCTION_REVIEW_ONLY_NOT_APPROVED_FOR_PRODUCTION",
+  "canonical_project_id": "energy-meter-rp2040",
+  "pcbroot_candidate": "000002",
+  "pcbroot_state": "promoted",
+  "board_sha256": "9b5d81a95021fd1fca7186fa66c07da915918114514773dc202f83695b51850a",
+  "master_review_zip_sha256": "edc9de8f66f1fb4d430f904ede2fe9ab268569299487580237a0e3668fb91381",
+  "changed_only": "F.SilkS testpoint labels and SW1/SW2 silk text",
+  "manufacturing_approved": false,
+  "master_package_relpath": "RELEASE_PACKAGE_RC0658_PREPROD_20261106/RC0658_COMPLETE_PREPRODUCTION_REVIEW_ONLY.zip"
+}

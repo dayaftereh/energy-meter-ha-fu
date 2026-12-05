@@ -1,0 +1,30 @@
+import FreeCAD as App, FreeCADGui as Gui, json, traceback
+from pathlib import Path
+p=Path(r'C:\ASH\Workspace\Projects\energie-meter-rp2040\CAD')
+marker=p/'_intern/GUI_Pruefung_V2.json'
+try:
+ d=App.openDocument(str(p/'Energy_Meter_RP2040_Stencilaufnahme_V2.FCStd'))
+ d.recompute()
+ f=d.getObject('StencilFixture')
+ for o in d.Objects:
+  if o.ViewObject:o.ViewObject.Visibility=False
+ f.ViewObject.ShapeColor=(0.20,0.44,0.65)
+ f.ViewObject.LineColor=(0.12,0.20,0.28)
+ f.ViewObject.DisplayMode='Flat Lines'
+ f.ViewObject.Visibility=True
+ Gui.Selection.clearSelection()
+ Gui.activateWorkbench('PartWorkbench')
+ v=Gui.activeDocument().activeView()
+ v.viewAxonometric()
+ v.fitAll()
+ Gui.updateGui()
+ assert f.Shape.isValid() and len(f.Shape.Solids)==1
+ assert d.getObject('Parameters').get('CornerReliefDiameter').Value==8
+ d.recompute()
+ d.save()
+ Gui.updateGui()
+ v.saveImage(str(p/'_intern/Stencilaufnahme_V2_Vorschau.png'),1200,900,'White')
+ marker.write_text(json.dumps({'status':'PASS','visible':[o.Name for o in d.Objects if o.ViewObject and o.ViewObject.Visibility],'view':'axonometric','file':d.FileName,'D8':True,'solid_count':len(f.Shape.Solids)},indent=2),'utf8')
+except Exception:
+ marker.write_text(json.dumps({'status':'ERROR','traceback':traceback.format_exc()},indent=2),'utf8')
+ raise

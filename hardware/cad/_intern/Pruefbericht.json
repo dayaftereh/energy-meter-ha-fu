@@ -1,0 +1,60 @@
+{
+  "PCB_RC": "RC0.6.58",
+  "pcb_sha256": "9b5d81a95021fd1fca7186fa66c07da915918114514773dc202f83695b51850a",
+  "pcb_nominal_mm": [
+    80,
+    60,
+    1.6
+  ],
+  "stencil_nominal_mm": [
+    110,
+    100
+  ],
+  "pocket_mm": [
+    80.4,
+    60.4,
+    1.6
+  ],
+  "stencil_guide_opening_mm": [
+    110.5,
+    100.5
+  ],
+  "outer_mm": [
+    118.5,
+    108.5,
+    6.0
+  ],
+  "floor_mm": 3.2,
+  "push_hole_mm": 32,
+  "guide_height_mm": 1.2,
+  "retention": "2 planar spring tongues, 0.10 mm nominal edge interference per side, tapered lead-in",
+  "nominal_pcb_contact_volume_mm3": 0.08922546878118383,
+  "stencil_interference_volume_mm3": 0.0,
+  "solid_count": 1,
+  "valid_brep": true,
+  "part_volume_mm3": 51886.58250744372,
+  "stl_closed": true,
+  "stl_facets": 1710,
+  "parametric_test": "PCB width 81 and stencil width 112, recompute passed, restored nominal",
+  "files": {
+    "Energy_Meter_RP2040_Stencilaufnahme.FCStd": 68678,
+    "Energy_Meter_RP2040_Stencilaufnahme.stl": 85584,
+    "Energy_Meter_RP2040_Stencilaufnahme.step": 202487
+  },
+  "final_GUI_saved": true,
+  "reference_geometry": "PCB and stencil envelope; hidden; not included in STL or STEP",
+  "final_files": {
+    "Energy_Meter_RP2040_Stencilaufnahme.FCStd": {
+      "bytes": 88564,
+      "sha256": "cfa437aa35530c19d99b2aaad123be3375441a8431eb6264fc8ef32f57f7c59b"
+    },
+    "Energy_Meter_RP2040_Stencilaufnahme.stl": {
+      "bytes": 85584,
+      "sha256": "c147b65d903a4cb05a864eb46d71afd10d60035df5a363e1b3350c5f68b7c20a"
+    },
+    "Energy_Meter_RP2040_Stencilaufnahme.step": {
+      "bytes": 202487,
+      "sha256": "03254387352e070877782da53f076cef06e2351774562e1cdc5d0ea4eda715a7"
+    }
+  }
+}

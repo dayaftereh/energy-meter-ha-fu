@@ -1,0 +1,205 @@
+{
+  "schema": "EnergyMeter_ReleaseCandidate_0.6.58/v1",
+  "project": "Energy Meter RP2040",
+  "version": "0.6.58",
+  "date": "2026-11-06",
+  "status": "PREPRODUCTION_REVIEW_ONLY_FAB_HOLD",
+  "canonical_pcbroot_id": "energy-meter-rp2040",
+  "pcbroot_candidate_id": "000002",
+  "pcbroot_candidate_state": "promoted",
+  "pcb_sha256": "9b5d81a95021fd1fca7186fa66c07da915918114514773dc202f83695b51850a",
+  "previous_RC57_pcb_sha256": "478f2d67654241bf770902ada3dae581ea9bd6902caa1ede493a2f537764060f",
+  "silk_only_diff": true,
+  "F_SilkS_only_modified_gerber": true,
+  "no_copper_geometry_changes": true,
+  "no_hardware_test_completed": true,
+  "manufacturing_order_authorized": false,
+  "STEP_reuse_mechanically_identical_from": "RC0.6.57",
+  "STEP_caveats": [
+    "VRML-only J4/J6/SW1/SW2/T1 do not have STEP solids"
+  ],
+  "open_gates": [
+    "C66/C67 certified Y1 capacitors/supplier approval and manual THT fit",
+    "T1/J6 isolation/creepage/clearance/HiPot/fab approval",
+    "Via tenting and soldermask process approval at JLCPCB",
+    "SW1/SW2 real contact mapping on first hardware article",
+    "U1/U3 power thermals; USB both orientations; Ethernet functional tests",
+    "90 ohm USB and 100 ohm Ethernet impedance coupon/TDR only as agreed",
+    "Assembly STEP lacks 5 VRML-only model solids (J4, J6, SW1, SW2, T1)",
+    "PnP origin/rotation and THT assembly confirmation"
+  ],
+  "files": {
+    "BOM/RC0658_ASSEMBLY_BOM_REVIEW_ONLY.csv": {
+      "sha256": "562bb5d98c563b3c74d59ba93fc2f42e3dfc214dd72c610381c8c35511713290",
+      "bytes": 14252
+    },
+    "BOM/RC0658_FULL_KiCad_BOM.csv": {
+      "sha256": "c5d85790de51dd30686b5460fbc57a096558194336c4c4a4c57915ba48f3e1e8",
+      "bytes": 14664
+    },
+    "Drills/ASH_Energy_Meter_RP2040-NPTH-drl_map.svg": {
+      "sha256": "3cb448a3d1703131d7764238d26049cb50b6fead236c17ec7cc10ab3918af26b",
+      "bytes": 68779
+    },
+    "Drills/ASH_Energy_Meter_RP2040-NPTH.drl": {
+      "sha256": "5bb3f124fe68ae7ead46d9f00a8095aad26485f85ad7c026569ad08ee430531e",
+      "bytes": 607
+    },
+    "Drills/ASH_Energy_Meter_RP2040-PTH-drl_map.svg": {
+      "sha256": "fb82209894e982c9cdd7919a500bb7c212a3ead3436130fd427e8b3b427e0148",
+      "bytes": 181497
+    },
+    "Drills/ASH_Energy_Meter_RP2040-PTH.drl": {
+      "sha256": "6e10a89166ee8ce5bccb93384a04f46b92d6bd9820ec8b0823ce476b7e923d6f",
+      "bytes": 5442
+    },
+    "Drills/RC0658_drill_report.txt": {
+      "sha256": "bd9fc3d7c62121df7d46219ff60e5a097f8c942c14cade14e530cab45e612ba5",
+      "bytes": 1174
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-B_Mask.gbs": {
+      "sha256": "b04b7b6a1d1e9860f5356c69349d0fdf67a12e37e4db7c784d673ffdfcb46f69",
+      "bytes": 3483
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-B_Paste.gbp": {
+      "sha256": "bb5d7f67cfe68772f1bed0d2651943f1731d390872105ac71233bf27794d31fe",
+      "bytes": 485
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-B_Silkscreen.gbo": {
+      "sha256": "f93fd3be364ddcfd4b0751f7852ad59aa667d86d642a4b7a0438ae269834a754",
+      "bytes": 26712
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-Edge_Cuts.gm1": {
+      "sha256": "ea2daa6fc7d708d77c71dcdfbdf245e16cf394b88dcec6220be1b8d332457b9a",
+      "bytes": 653
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-F_Mask.gts": {
+      "sha256": "0e2a8aadc9e77651cfade84f5557e5b3bcfde744aeaac825a73c75af16585512",
+      "bytes": 20301
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-F_Paste.gtp": {
+      "sha256": "fe1bcc6ea1a060df426fc1aa61ab246c9825c004f8c4c3f81073974eb61af273",
+      "bytes": 17702
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-F_Silkscreen.gto": {
+      "sha256": "8eb5b19f7325eb010da537912426a81c083e7519639136f121bde80c7dc619db",
+      "bytes": 302264
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-job.gbrjob": {
+      "sha256": "124f3e90336eb2b612152c165552dfc5712ffdb31676c7bef864337909233da4",
+      "bytes": 4459
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-L1_COMPONENTS_CRITICAL_SIGNALS.gtl": {
+      "sha256": "77dd33e1d1c4e982830f2f5b2cf73b46ce75925f95e1660d4130b2b0923a605a",
+      "bytes": 129497
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-L2_SOLID_GND_PLANE.g1": {
+      "sha256": "769ade1b567218d1ca7512ae18fbdc403354e7babf9408d10fda4c31f19bed9f",
+      "bytes": 255919
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-L3_POWER_PLANES_SLOW_SIGNALS.g2": {
+      "sha256": "0bff943ba5e403335c798744c54309634df280c43dac2c4a99377bf0b90a3252",
+      "bytes": 33114
+    },
+    "Gerbers/ASH_Energy_Meter_RP2040-L4_SLOW_SIGNALS_GND.gbl": {
+      "sha256": "f5b05d5a4c85d7217ea39cdc3e44f8a716168f4b3862429fb7ee5b14e845b1dd",
+      "bytes": 71032
+    },
+    "Logs/1_DRC.log": {
+      "sha256": "60d89d152775c2b4cd767b033d0c40611b1be27f7299323efeef06751e6a16e6",
+      "bytes": 740
+    },
+    "Logs/2_ERC.log": {
+      "sha256": "5ab237e53dde9926fe4822eae2fab45a8def50ff0e6967f299fd4e5aa848fd04",
+      "bytes": 606
+    },
+    "Logs/3_full_KiCad_BOM.log": {
+      "sha256": "63dc2b54ec66b89be8b5ed19913afd73820f354b81d57b16616b63e4a02d003b",
+      "bytes": 674
+    },
+    "Logs/4_Gerbers.log": {
+      "sha256": "4f9e0ca295cc5c0fe4e39e0e9eade3c5756f7fcaf08c6b679db005d7a5dba21d",
+      "bytes": 2829
+    },
+    "Logs/5_Drills.log": {
+      "sha256": "f7ee09b4155a53d8975fc16a968f31b928aeed9e22c17c04bb4e5757c7121832",
+      "bytes": 1527
+    },
+    "Logs/6_PickPlace_back.log": {
+      "sha256": "37c5753f4cef692742925bb25e3fd66e1cb572d00a6033114b15616beddeb56b",
+      "bytes": 673
+    },
+    "Logs/6_PickPlace_front.log": {
+      "sha256": "faa4c604401fd16b9cdcbe044bb30dc18300b12d389a88019cccc86d27571c42",
+      "bytes": 676
+    },
+    "NOT_FOR_PRODUCTION_RELEASE_HOLD.txt": {
+      "sha256": "b3a44a3c86644f5cc2607bc776cd5b15a62a7cd9ef3dd0eee3410e6d63c78578",
+      "bytes": 308
+    },
+    "PickPlace/RC0658_back_SMD_REVIEW_ONLY.csv": {
+      "sha256": "2f78b0dba8182984481e1a881e3aa538b27d088bb966433e244aa6f0992a9c85",
+      "bytes": 36
+    },
+    "PickPlace/RC0658_front_SMD_REVIEW_ONLY.csv": {
+      "sha256": "dd02f93972a585d7655506d1622fe3aa97d393573f281e73a38b932e44e67ab2",
+      "bytes": 8318
+    },
+    "Quality/RC0658_DRC_PARITY.rpt": {
+      "sha256": "4627de058026443745019ac0cfbdc6a1dc8b48051d25b7929c609a27a0b09d2a",
+      "bytes": 536
+    },
+    "Quality/RC0658_ERC.rpt": {
+      "sha256": "c887bed1afb0629fbfde8649cec56ddbd704ca5332d15f7925b9d2f4f4a01d96",
+      "bytes": 559
+    },
+    "Quality/RC0658_FAB_PCBA_REVIEW_CHECKLIST.json": {
+      "sha256": "12d4c0c523c8c96da2a83b09fea11edbf4459b4678f10ff37bda453962fa04e9",
+      "bytes": 940
+    },
+    "Quality/RC0658_INDEPENDENT_SILK_ONLY_DIFF.json": {
+      "sha256": "19c56a84f7442b0f408588170aaf54b8b30846d8efaefa969358ae57c7164da6",
+      "bytes": 1148
+    },
+    "Quality/RC0658_LAYER_GEOMETRY_QA.json": {
+      "sha256": "3ed571c1b46b68ef9e0dd2af2eea7373d0a2771da23d9daf905311f013d66210",
+      "bytes": 872
+    },
+    "Quality/RC0658_NATIVE_EXPORT_QA.json": {
+      "sha256": "eb46de0dac9d11ebb04e5aac254683f73531b6c59eb7e2bd67d299ff3c5cf0ac",
+      "bytes": 3830
+    },
+    "Quality/RC0658_STEP_REUSE_PROVENANCE.json": {
+      "sha256": "147cef8429abf882f9fc579e7d4a3a223c95ad8e18622a269896e0ee125cccd3",
+      "bytes": 1356
+    },
+    "RC0658_GERBER_EXCELLON_REVIEW_ONLY.zip": {
+      "sha256": "e6fbff2add5c51ea4c3a5648b09780ed54ce8887379f148e98971e84021353e4",
+      "bytes": 198383
+    },
+    "README_RELEASE_CANDIDATE_RC0658.md": {
+      "sha256": "49e16e501a241eec8381776c420699f311e0296f754b10b82b34e6c06505cf24",
+      "bytes": 1737
+    },
+    "Source/RC0658_3D_MODEL_SUPPLEMENTS_QA_ONLY.zip": {
+      "sha256": "376b319ac06b636b18c902acc753ddb860dd7f921e037614784dbc6e57a3a2bd",
+      "bytes": 64338
+    },
+    "Source/RC0658_CURRENT_KICAD_SOURCE.zip": {
+      "sha256": "518676e25fcc57d0753fa7a00c96186a75c87a6c04a11f2eeea6777d663cac1b",
+      "bytes": 1315055
+    },
+    "STEP/RC0658_ASSEMBLY_STEP_AVAILABLE_SOLIDS_ONLY.step": {
+      "sha256": "d339e4ce2df6c80b7c9feb655d04e3580372ec4438a7e07966f57127519bf0bb",
+      "bytes": 5035532
+    },
+    "STEP/RC0658_ASSEMBLY_VISUALIZATION_ALL_MODELS.wrl": {
+      "sha256": "474ed4a78205f11717a9a0c4fb0d4e6882d824cfed3012368ccf2e6887aeb66e",
+      "bytes": 16772765
+    },
+    "STEP/RC0658_BARE_PCB_4L.step": {
+      "sha256": "6cf6874988cab748e8562dc561fad8c631faea3549e50ce156df5723ecb9d340",
+      "bytes": 488752
+    }
+  }
+}

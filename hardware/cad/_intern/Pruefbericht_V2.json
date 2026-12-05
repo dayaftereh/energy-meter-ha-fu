@@ -1,0 +1,77 @@
+{
+  "result": "PASS",
+  "version": "V2",
+  "source_V1_sha256": "cfa437aa35530c19d99b2aaad123be3375441a8431eb6264fc8ef32f57f7c59b",
+  "board_sha256": "9b5d81a95021fd1fca7186fa66c07da915918114514773dc202f83695b51850a",
+  "corner_reliefs": {
+    "count": 4,
+    "diameter_mm": 8,
+    "center_xy_mm": [
+      [
+        -40.0,
+        -30.0
+      ],
+      [
+        -40.0,
+        30.0
+      ],
+      [
+        40.0,
+        -30.0
+      ],
+      [
+        40.0,
+        30.0
+      ]
+    ],
+    "through": true,
+    "parametric_alias": "CornerReliefDiameter"
+  },
+  "outer_mm": [
+    118.5,
+    108.5,
+    6.0
+  ],
+  "pcb_mm": [
+    80,
+    60,
+    1.6
+  ],
+  "stencil_mm": [
+    110,
+    100
+  ],
+  "remaining_solid_count": 1,
+  "volume_mm3": 51012.401747924734,
+  "removed_volume_mm3": 874.1807595189894,
+  "only_corner_material_removed": true,
+  "stencil_overlap_mm3": 0,
+  "pcb_grip_intersection_mm3": 0.08922546878118383,
+  "parametric_edit_test": "D8->D6->D8 and PCB80->81->80 passed",
+  "stl_closed": true,
+  "stl_facets": 3822,
+  "files": {
+    "Energy_Meter_RP2040_Stencilaufnahme_V2.FCStd": {
+      "bytes": 113630,
+      "sha256": "eff9503672f055e8d256f777e7975ac1fe944b6789e3d468f13e7d4a08bc14f9"
+    },
+    "Energy_Meter_RP2040_Stencilaufnahme_V2.stl": {
+      "bytes": 191184,
+      "sha256": "9b15ae33e45cd2201b624ae385bdb85b37ef16c6a5a0819c4b36d8aeeb1e8af0"
+    },
+    "Energy_Meter_RP2040_Stencilaufnahme_V2.step": {
+      "bytes": 242074,
+      "sha256": "809bd36af6887d553c62fd98bc9a4ff01df832dba95d5f4b224d53e0ddafb553"
+    }
+  },
+  "GUI": {
+    "status": "PASS",
+    "visible": [
+      "StencilFixture"
+    ],
+    "view": "axonometric",
+    "file": "C:/ASH/Workspace/Projects/energie-meter-rp2040/CAD/Energy_Meter_RP2040_Stencilaufnahme_V2.FCStd",
+    "D8": true,
+    "solid_count": 1
+  }
+}

@@ -1,0 +1,45 @@
+import FreeCAD as App, FreeCADGui as Gui, Part, json, traceback
+from pathlib import Path
+p=Path(r'C:\ASH\Workspace\Projects\energie-meter-rp2040\CAD')
+marker=p/'_intern/GUI_Pruefung.json'
+try:
+ d=App.openDocument(str(p/'Energy_Meter_RP2040_Stencilaufnahme.FCStd'))
+ f=d.getObject('StencilFixture')
+ d.getObject('PCBRecess').Label='PCB-Tasche (parametrisch)'
+ sheet=d.getObject('Parameters')
+ sheet.set('A33','Stencil-Dicke (nur Vorschau)')
+ sheet.set('B33','0.15 mm')
+ sheet.setAlias('B33','StencilPreviewThickness')
+ sheet.set('C33','Nur Ansichtshilfe, nicht als Druckteil exportieren')
+ sheet.setBackground('B33',(0.87,0.95,1.0))
+ grp=d.addObject('App::DocumentObjectGroup','ReferenceGeometry')
+ grp.Label='Ansichtshilfen - NICHT drucken'
+ def ref(name,label,length,width,height,z,color,trans):
+  b=d.addObject('Part::Box',name);b.Label=label
+  for k,v in [('Length',length),('Width',width),('Height',height),('Placement.Base.x','-'+length+'/2'),('Placement.Base.y','-'+width+'/2'),('Placement.Base.z',z)]:
+   b.setExpression(k,v)
+  grp.addObject(b);b.ViewObject.ShapeColor=color;b.ViewObject.Transparency=trans
+  return b
+ pcb=ref('PCBPreview','PCB 80 x 60 (Huellenmodell)','Parameters.PCBWidth','Parameters.PCBDepth','Parameters.PCBThickness','Parameters.Floor',(0.11,0.45,0.24),10)
+ st=ref('StencilPreview','Stencil (Aussenkontur, ohne Aperturen)','Parameters.StencilWidth','Parameters.StencilDepth','Parameters.StencilPreviewThickness','Parameters.TopZ',(0.68,0.70,0.73),65)
+ d.recompute()
+ for obj in d.Objects:
+  if obj.ViewObject:obj.ViewObject.Visibility=False
+ f.ViewObject.ShapeColor=(0.20,0.44,0.65)
+ f.ViewObject.LineColor=(0.13,0.21,0.28)
+ f.ViewObject.DisplayMode='Flat Lines'
+ f.ViewObject.Visibility=True
+ Gui.Selection.clearSelection()
+ view=Gui.activeDocument().activeView()
+ view.viewAxonometric();view.fitAll()
+ Gui.updateGui()
+ assert f.Shape.isValid() and len(f.Shape.Solids)==1
+ assert f.ViewObject.Visibility
+ assert not pcb.ViewObject.Visibility and not st.ViewObject.Visibility
+ d.recompute()
+ d.save()
+ view.saveImage(str(p/'_intern/Stencilaufnahme_Vorschau.png'),1200,900,'White')
+ marker.write_text(json.dumps({'status':'PASS','visible':[o.Name for o in d.Objects if o.ViewObject and o.ViewObject.Visibility],'final_shape_valid':f.Shape.isValid(),'solid_count':len(f.Shape.Solids),'preview_helpers_hidden':True,'native_document_saved':True},indent=2),'utf8')
+except Exception:
+ marker.write_text(json.dumps({'status':'ERROR','traceback':traceback.format_exc()},indent=2),'utf8')
+ raise

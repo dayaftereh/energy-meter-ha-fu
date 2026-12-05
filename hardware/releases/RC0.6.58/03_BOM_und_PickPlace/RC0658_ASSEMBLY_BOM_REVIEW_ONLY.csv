@@ -1,0 +1,111 @@
+﻿Reference,Value,Footprint,QUANTITY,DNP,LCSC,MPN,Manufacturer,Datasheet,SUPPLY_REVIEW
+C1,100nF 16V X7R,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C2,47uF 10V,Capacitor_THT:CP_Radial_D10.0mm_P5.00mm,1,,C1596482,MAL213638479E3,VISHAY,~,CM confirmation pending
+C6,10uF 16V X7R,Capacitor_SMD:C_0805_2012Metric,1,,C326595,CC0805KKX7R7BB106,YAGEO,https://www.lcsc.com/product-detail/C326595.html,CM confirmation pending
+C7,22uF 10V X7R,Capacitor_SMD:C_0805_2012Metric,1,,C907991,GRM21BZ71A226ME15L,Murata,https://www.lcsc.com/product-detail/C907991.html,CM confirmation pending
+C10,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C11,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C12,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C13,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C14,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C15,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C16,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C17,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C18,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C19,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C20,1uF,Capacitor_SMD:C_0603_1608Metric,1,,C5673,CL10A105KA8NNNC,Samsung Electro-Mechanics,,CM confirmation pending
+C21,1uF,Capacitor_SMD:C_0603_1608Metric,1,,C5673,CL10A105KA8NNNC,Samsung Electro-Mechanics,,CM confirmation pending
+C22,1uF,Capacitor_SMD:C_0603_1608Metric,1,,C5673,CL10A105KA8NNNC,Samsung Electro-Mechanics,,CM confirmation pending
+C23,10uF,Capacitor_SMD:C_0805_2012Metric,1,,C326595,CC0805KKX7R7BB106,YAGEO,,CM confirmation pending
+C24,36pF C0G,Capacitor_SMD:C_0603_1608Metric,1,,C1665,0603CG360J500NT,FH,,CM confirmation pending
+C25,36pF C0G,Capacitor_SMD:C_0603_1608Metric,1,,C1665,0603CG360J500NT,FH,,CM confirmation pending
+C30,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C31,1uF,Capacitor_SMD:C_0603_1608Metric,1,,C5673,CL10A105KA8NNNC,Samsung Electro-Mechanics,,CM confirmation pending
+C32,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C33,10uF,Capacitor_SMD:C_0805_2012Metric,1,,C326595,CC0805KKX7R7BB106,YAGEO,,CM confirmation pending
+C34,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C35,1nF 1kV,Capacitor_SMD:C_1206_3216Metric,1,,C294980,CL31B102KIFNNNE,Samsung Electro-Mechanics,,CM confirmation pending
+C40,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C41,1uF 10V,Capacitor_SMD:C_0603_1608Metric,1,,C5673,CL10A105KA8NNNC,Samsung Electro-Mechanics,,CM confirmation pending
+C42,100nF,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,,CM confirmation pending
+C50,100nF W5500 VDD pin28,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C51,10uF W5500 bulk,Capacitor_SMD:C_0805_2012Metric,1,,C326595,CC0805KKX7R7BB106,YAGEO,~,CM confirmation pending
+C52,100nF AVDD pin4,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C53,100nF AVDD pin8,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C54,100nF AVDD pin11,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C55,100nF AVDD pin15,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C56,100nF AVDD pin17,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C57,100nF AVDD pin21,Capacitor_SMD:C_0603_1608Metric,1,,C14663,CC0603KRX7R9BB104,YAGEO,~,CM confirmation pending
+C58,4.7uF TOCAP - place at pin20,Capacitor_SMD:C_0603_1608Metric,1,,C19666,CL10A475KO8NNNC,Samsung Electro-Mechanics,~,CM confirmation pending
+C59,10nF 1V2O - place at pin22,Capacitor_SMD:C_0603_1608Metric,1,,C309036,TCC0603X7R103K500CT,CCTC,~,CM confirmation pending
+C61,30pF C0G 50V 5%,Capacitor_SMD:C_0603_1608Metric,1,,C113797,CC0603JRNPO9BN300,YAGEO,https://www.lcsc.com/product-detail/C113797.html,CM confirmation pending
+C62,30pF C0G 50V 5%,Capacitor_SMD:C_0603_1608Metric,1,,C113797,CC0603JRNPO9BN300,YAGEO,https://www.lcsc.com/product-detail/C113797.html,CM confirmation pending
+C63,6.8nF RX+ AC coupling,Capacitor_SMD:C_0603_1608Metric,1,,C107097,CC0603KRX7R9BB682,YAGEO,~,CM confirmation pending
+C64,6.8nF RX- AC coupling,Capacitor_SMD:C_0603_1608Metric,1,,C107097,CC0603KRX7R9BB682,YAGEO,~,CM confirmation pending
+C65,22nF transformer CT decoupling,Capacitor_SMD:C_0603_1608Metric,1,,C106222,CC0603KRX7R9BB223,YAGEO,~,CM confirmation pending
+C66,4.7nF 250VAC Y1,Capacitor_THT:C_Disc_D12.5mm_W5.0mm_P10.00mm,1,,,DE1E3RA472MN4AN01F,Murata,https://www.murata.com/en-global/products/productdetail?partno=DE1E3RA472MN4AN01F,Y1 certificate/manual THT pending
+C67,1nF 300VAC Y1,Capacitor_THT:C_Disc_D7.5mm_W5.0mm_P10.00mm,1,,,DE1E3RA102MN4AP01F,Murata,https://www.murata.com/en-global/products/productdetail?partno=DE1E3RA102MN4AP01F,Y1 certificate/manual THT pending
+C68,10nF 50V X7R RX AC term,Capacitor_SMD:C_0603_1608Metric,1,,C309036,TCC0603X7R103K500CT,CCTC,~,CM confirmation pending
+D2,P4SMAJ5.0A 5V TVS,ASH_Energy_Meter_RP2040:D_SMA_K1_A2_Polarity,1,,C391580,P4SMAJ5.0A_R1_00001,PANJIT,https://www.lcsc.com/product-detail/C391580.html,CM confirmation pending
+D5,SMLVT3V3,ASH_Energy_Meter_RP2040:D_SMB_K1_A2_Polarity,1,,C283619,SMLVT3V3,STMicroelectronics,https://www.st.com/en/protections-and-emi-filters/smlvt3v3.html,CM confirmation pending
+D6,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,1,,C7519,USBLC6-2SC6,STMicroelectronics,,CM confirmation pending
+D7,SM712,Package_TO_SOT_SMD:SOT-23,1,,C908219,SM712,FUXINSEMI,https://www.lcsc.com/product-detail/C908219.html,CM confirmation pending
+D24,GREEN,ASH_Energy_Meter_RP2040:LED_0603_K1_A2_Polarity,1,,C2994781,19-219/GHC-YR2T1B5Y/3T,EVERLIGHT,~,CM confirmation pending
+D25,GREEN,ASH_Energy_Meter_RP2040:LED_0603_K1_A2_Polarity,1,,C2994781,19-219/GHC-YR2T1B5Y/3T,EVERLIGHT,~,CM confirmation pending
+D26,RED,ASH_Energy_Meter_RP2040:LED_0603_K1_A2_Polarity,1,,C2986060,19-217/R6C-AL1M2VY/6T,EVERLIGHT,~,CM confirmation pending
+F1,1A 32V very-fast fuse,Fuse:Fuse_0603_1608Metric,1,,C151139,0467001.NRHF,Littelfuse,https://www.littelfuse.com/products/fuses-overcurrent-protection/fuses/surface-mount-fuses/thin-film-chip-fuses/467/0467001,CM confirmation pending
+FB1,600R @ 100MHz,Inductor_SMD:L_0603_1608Metric,1,,C3716583,BLM18SP601SN1D,Murata,,CM confirmation pending
+FB2,Ferrite 600R@100MHz W5500 AVDD,Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder,1,,C3716583,BLM18SP601SN1D,Murata,~,CM confirmation pending
+J1,"MKDS 1,5/2-5,08 1715721",ASH_Energy_Meter_RP2040:Phoenix_MKDS_1.5_2_5.08_1715721_LABELLED,1,,C5183929,"MKDS 1,5/2-5,08",Phoenix Contact,https://www.phoenixcontact.com/de-de/produkte/leiterplattenklemme-mkds-15-2-508-1715721,CM confirmation pending
+J4,USB-C C2765186 PINOUT V2,ASH_USB_C_PINOUT_V2:USB_C_SHOU_HAN_TYPE-C_16PIN_2MD-073_C2765186_PINOUT_V2,1,,C2765186,TYPE-C 16PIN 2MD(073),SHOU HAN,${KIPRJMOD}/ComponentDatabase/datasheets/C2765186_SHOU_HAN_TYPE-C_16PIN_2MD-073.pdf,CM confirmation pending
+J5,"MKDS 1,5/4-5,08 1715747",ASH_Energy_Meter_RP2040:Phoenix_MKDS_1.5_4_5.08_1715747_LABELLED,1,,C5443561,1715747,Phoenix Contact,https://www.phoenixcontact.com/de-de/produkte/leiterplattenklemme-mkds-15-4-508-1715747,CM confirmation pending
+J6,RJ45 C386757 with LEDs,ASH_Approved_Connectors:RJ45_Ckmtw_R-RJ45R08P-C000_C386757,1,,C386757,R-RJ45R08P-C000,Ckmtw,${KIPRJMOD}/ComponentDatabase/datasheets/C386757_Ckmtw_R-RJ45R08P-C000.pdf,CM confirmation pending
+L2,2.2uH 2A FNR3015S2R2MT,Inductor_SMD:L_Changjiang_FNR3015S,1,,C167747,FNR3015S2R2MT,Changjiang Microelectronics,https://www.lcsc.com/product-detail/C167747.html,CM confirmation pending
+R3,100k,Resistor_SMD:R_0603_1608Metric,1,,C14675,RC0603FR-07100KL,YAGEO,https://www.ti.com/lit/ds/symlink/tps62160.pdf,CM confirmation pending
+R20,1k,Resistor_SMD:R_0603_1608Metric,1,,C22548,RC0603FR-071KL,YAGEO,,CM confirmation pending
+R30,1k,Resistor_SMD:R_0603_1608Metric,1,,C22548,RC0603FR-071KL,YAGEO,,CM confirmation pending
+R31,10k,Resistor_SMD:R_0603_1608Metric,1,,C98220,RC0603FR-0710KL,YAGEO,,CM confirmation pending
+R32,5.1k,Resistor_SMD:R_0603_1608Metric,1,,C105580,RC0603FR-075K1L,YAGEO,,CM confirmation pending
+R33,5.1k,Resistor_SMD:R_0603_1608Metric,1,,C105580,RC0603FR-075K1L,YAGEO,,CM confirmation pending
+R34,27R,Resistor_SMD:R_0603_1608Metric,1,,C137753,RC0603FR-0727RL,YAGEO,,CM confirmation pending
+R35,27R,Resistor_SMD:R_0603_1608Metric,1,,C137753,RC0603FR-0727RL,YAGEO,,CM confirmation pending
+R36,100k,Resistor_SMD:R_0603_1608Metric,1,,C14675,RC0603FR-07100KL,YAGEO,,CM confirmation pending
+R37,150k,Resistor_SMD:R_0603_1608Metric,1,,C114660,RC0603FR-07150KL,YAGEO,,CM confirmation pending
+R38,1M,Resistor_SMD:R_0603_1608Metric,1,,C2074499,MCT06030C1004FP500,VISHAY,,CM confirmation pending
+R40,100R UART TX series,Resistor_SMD:R_0603_1608Metric,1,,C105588,RC0603FR-07100RL,YAGEO,,CM confirmation pending
+R41,10k TX idle pull-up,Resistor_SMD:R_0603_1608Metric,1,,C98220,RC0603FR-0710KL,YAGEO,,CM confirmation pending
+R42,10k DIR pull-down,Resistor_SMD:R_0603_1608Metric,1,,C98220,RC0603FR-0710KL,YAGEO,,CM confirmation pending
+R43,33R MCU RX series,Resistor_SMD:R_0603_1608Metric,1,,C108661,RC0603FR-0733RL,YAGEO,,CM confirmation pending
+R50,12.4k 1% EXRES1,Resistor_SMD:R_0603_1608Metric,1,,C22865,0603WAF1242T5E,UNI-ROYAL,~,CM confirmation pending
+R51,1M crystal bias,Resistor_SMD:R_0603_1608Metric,1,,C2074499,MCT06030C1004FP500,VISHAY,~,CM confirmation pending
+R52,49.9R 1% MDI bias,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R53,49.9R 1% MDI bias,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R54,82R 1% RX AC term,Resistor_SMD:R_0603_1608Metric,1,,C137676,RC0603FR-0782RL,YAGEO,~,CM confirmation pending
+R55,82R 1% RX AC term,Resistor_SMD:R_0603_1608Metric,1,,C137676,RC0603FR-0782RL,YAGEO,~,CM confirmation pending
+R56,33R TXP damping,Resistor_SMD:R_0603_1608Metric,1,,C108661,RC0603FR-0733RL,YAGEO,~,CM confirmation pending
+R57,33R TXN damping,Resistor_SMD:R_0603_1608Metric,1,,C108661,RC0603FR-0733RL,YAGEO,~,CM confirmation pending
+R58,10k W5500 RST pull-up,Resistor_SMD:R_0603_1608Metric,1,,C98220,RC0603FR-0710KL,YAGEO,~,CM confirmation pending
+R59,10k W5500 INT pull-up,Resistor_SMD:R_0603_1608Metric,1,,C98220,RC0603FR-0710KL,YAGEO,~,CM confirmation pending
+R60,49.9R 1% Bob Smith,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R61,49.9R 1% Bob Smith,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R62,49.9R 1% Bob Smith,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R63,49.9R 1% Bob Smith,Resistor_SMD:R_0603_1608Metric,1,,C114625,RC0603FR-0749R9L,YAGEO,~,CM confirmation pending
+R64,75R 1% TX center tap,Resistor_SMD:R_0603_1608Metric,1,,C4275,0603WAF750JT5E,UNI-ROYAL,~,CM confirmation pending
+R65,75R 1% RX center tap,Resistor_SMD:R_0603_1608Metric,1,,C4275,0603WAF750JT5E,UNI-ROYAL,~,CM confirmation pending
+R66,330R LINK LED,Resistor_SMD:R_0603_1608Metric,1,,C105881,RC0603FR-07330RL,YAGEO,~,CM confirmation pending
+R67,330R ACT LED,Resistor_SMD:R_0603_1608Metric,1,,C105881,RC0603FR-07330RL,YAGEO,~,CM confirmation pending
+R145,2.2k,Resistor_SMD:R_0603_1608Metric,1,,C114662,RC0603FR-072K2L,YAGEO,~,CM confirmation pending
+R146,1.0k,Resistor_SMD:R_0603_1608Metric,1,,C22548,RC0603FR-071KL,YAGEO,~,CM confirmation pending
+R147,1.0k,Resistor_SMD:R_0603_1608Metric,1,,C22548,RC0603FR-071KL,YAGEO,~,CM confirmation pending
+R148,100k,Resistor_SMD:R_0603_1608Metric,1,,C14675,RC0603FR-07100KL,YAGEO,~,CM confirmation pending
+SW1,TS-1185EC-C-D-B,RC0649_C318893_V2:SW_XKB_TS-1185EC-C-D-B_C318893_PINOUT_TOPBOTTOM_V2,1,,C318893,TS-1185EC-C-D-B,XKB Connection,https://www.lcsc.com/datasheet/lcsc_datasheet_2110151630_XKB-Connection-TS-1185EC-C-D-B_C318893.pdf,CM confirmation pending
+SW2,TS-1185EC-C-D-B,RC0649_C318893_V2:SW_XKB_TS-1185EC-C-D-B_C318893_PINOUT_TOPBOTTOM_V2,1,,C318893,TS-1185EC-C-D-B,XKB Connection,https://www.lcsc.com/datasheet/lcsc_datasheet_2110151630_XKB-Connection-TS-1185EC-C-D-B_C318893.pdf,CM confirmation pending
+T1,DEXU H1102NLT,ASH_Approved_Transformers:XFMR_LAN_DEXU_H1102NLT_C20623173,1,,C20623173,H1102NLT,DEXU Electronics,${KIPRJMOD}/ComponentDatabase/datasheets/C20623173_DEXU_H1102NLT_URL.txt,CM confirmation pending
+U1,RP2040,Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm_ThermalVias,1,,C2040,RP2040,Raspberry Pi,,CM confirmation pending
+U3,TPS62162DSGR,Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias,1,,C40256,TPS62162DSGR,Texas Instruments,https://www.ti.com/lit/ds/symlink/tps62160.pdf,CM confirmation pending
+U4,W25Q128JVSIM,Package_SO:SOIC-8_5.3x5.3mm_P1.27mm,1,,C401671,W25Q128JVSIM TR,Winbond,,CM confirmation pending
+U5,SN75176BDR / LCSC C7063,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,1,,C7063,SN75176BDR,Texas Instruments,https://www.ti.com/lit/gpn/sn75176b,CM confirmation pending
+U6,SN74LVC1G125DBVR / C23654,Package_TO_SOT_SMD:SOT-23-5,1,,C23654,SN74LVC1G125DBVR,Texas Instruments,https://www.ti.com/lit/gpn/sn74lvc1g125,CM confirmation pending
+U7,W5500,Package_QFP:LQFP-48_7x7mm_P0.5mm,1,,C32843,W5500,WIZnet,~,CM confirmation pending
+Y1,12MHz / CL20pF,Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm,1,,C2842275,XC53G2-12.000-F20LJDT,HCI,,CM confirmation pending
+Y2,25MHz CL18pF,Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm,1,,C148312,ABM3-25.000MHZ-D2Y-T,ABRACON,https://www.lcsc.com/product-detail/C148312.html,CM confirmation pending

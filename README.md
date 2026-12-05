@@ -1,3 +1,34 @@
+# Energy Meter HA-FU - Gemeinsames Produktrepository
+
+**Monorepo-Stand 2026-12-05:** Firmware + Weboberflaeche + REST/OTA, KiCad RC0.6.58 mit Gerber/STEP/BOM und FreeCAD-Konstruktionen, dokumentierte Release-Artefakte sowie vorbereitetes Home-Assistant-Projektverzeichnis. Dies ist das **eine zentrale Entwicklungsrepository**, nicht zwei unabhaengig zu pflegende Kopien.
+
+| Bereich | Zweck |
+| --- | --- |
+| [firmware/](firmware/) | Eigenstaendiges PlatformIO-Projekt fuer RP2040/W5500, stabile Firmware und signiertes REST-OTA-Labor |
+| [hardware/kicad/](hardware/kicad/) | KiCad-Schaltplaene, PCB, Libraries und originale RC0.6.58-Fertigungs-ZIPs |
+| [hardware/component-database/](hardware/component-database/) | Projektspezifische Bauteilsymbole, Footprints und 3D-Modelle |
+| [hardware/config/](hardware/config/) | Kontrollierte PCB-Design-/Lagenregeln und GND-Ausnahme |
+| [hardware/cad/](hardware/cad/) | FreeCAD-Stencilaufnahme (FCStd) sowie STEP/STL und parametrische Konstruktionsskripte |
+| [hardware/releases/RC0.6.58/](hardware/releases/RC0.6.58/) | Aus Komplettpaket extrahierte STEP-Baugruppe, 4L-Blank-PCB, BOM, Pick-and-Place und Freigabeprotokolle |
+| [hardware/docs/](hardware/docs/) | Unveraenderter Quellenstatus inklusive **NOT_FOR_PRODUCTION_HOLD** |
+| [home-assistant/](home-assistant/) | Vorbereitung der nativen Integration; Implementierungsdetails folgen nach Zielsystem-Besprechung |
+| [releases/](releases/) | Stabile und signierte experimentelle OTA-/USB-Firmwarepakete |
+| [docs/](docs/) | API, Flash-Layout und Entwicklungs-/Abnahmepruefungen |
+
+**Hardwarefreigabe:** RC0.6.58 ist ein vorhandener Release-Kandidat, aber **nicht serienfertigungsfreigegeben**. Details siehe [G11 Konsolidierung](docs/g11-monorepo-consolidation.md) und [Produktions-HOLD](hardware/docs/NOT_FOR_PRODUCTION_HOLD.txt).
+
+**Firmware-Build:** vom Repository-Root aus powershell -ExecutionPolicy Bypass -File tools/monorepo_build.ps1 -Target all oder im Unterordner firmware/ mit python -m platformio run (stabil) und python -m platformio run -c platformio_ota_lab.ini (signiertes OTA-Labor).
+
+**OTA:** Vier signierte reale REST-Updates bis **EM-HA-FU-1.3.4-ota** erfolgreich getestet; Dokumentation [G10](docs/g10-ota-live-rest-e2e.md). Automatisches Rollback bei einer formal gueltigen, aber defekten Firmware sowie Power-Cut-Tests bleiben offen; **noch kein Einbau ohne zugaenglichen USB-/BOOTSEL-Rettungsweg**. Der alte Release-Tag v1.2.3 bleibt historisch erhalten.
+
+**Home Assistant:** Integration noch nicht installiert. Nachfolgende Anforderungen und tatsaechliches Zielsystem werden vor der Implementierung geklaert.
+
+---
+
+## Historische Projektentwicklung und Releasenotizen
+
+Die folgenden alten Releasenotizen nennen teils noch Pfade vor der Monorepo-Umstellung. **Aktuelle Pfade und Build-Befehle stehen oben und in G11.**
+
 > **Experimenteller OTA-Entwicklungszweig (Stand 2026-12-05):** Die reale RP2040/W5500-Platine wurde einmalig über USB auf V1.3.0-ota gebracht und anschließend viermal erfolgreich über signierte REST-Updates bis **EM-HA-FU-1.3.4-ota** aktualisiert. Aktuell 4 Zähler, DHCP, A/B-Config Revision23 erhalten, Error-LED HEALTHY. Details, Aufruf der REST-API und Signierung: [G10 – OTA-Hardwaretest](docs/g10-ota-live-rest-e2e.md). Automatischer Recovery-Bootslot bei defekter *gültig signierter* Firmware und physischer Power-Cut-Test **noch offen**; daher keine Freigabe für dauerhaften Einbau ohne Rettungszugang. Stabiler Release bleibt `main` / `v1.2.3`.
 # Energy Meter HA-FU — Release V1.2.3
 

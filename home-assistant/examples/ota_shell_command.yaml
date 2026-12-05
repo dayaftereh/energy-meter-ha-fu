@@ -1,0 +1,26 @@
+# Example snippet for Home Assistant configuration.yaml (NOT auto-installed).
+# Requires a Python3 runtime with /config/scripts/ota_upload.py accessible,
+# network reachability of Energy Meter's HTTP endpoint and a locally stored
+# pre-signed .ota file. Home Assistant must NEVER store the private RSA signing key.
+# HA OS installations may require a dedicated add-on or external automation
+# runner with Python3; shell_command environment varies by installation.
+#
+# Copy tools/ota_upload.py to /config/scripts/ota_upload.py
+# Copy releases/energy-meter-ha-fu-v1.3.4-ota.ota to /config/firmware/
+# Adjust the IP to the device's DHCP lease or fixed IP (prefer a DHCP reservation).
+#
+shell_command:
+  energy_meter_signed_ota_v134: >-
+    python3 /config/scripts/ota_upload.py
+    --url http://192.168.5.200
+    --expect-version EM-HA-FU-1.3.4-ota
+    --wait-seconds 45
+    /config/firmware/energy-meter-ha-fu-v1.3.4-ota.ota
+#
+# Trigger this shell command ONLY during deliberate supervised maintenance.
+# The REST OTA endpoint uses RSA signatures, but HTTP itself has no TLS and
+# still accepts old signed packages (replay). Use network segregation, trusted
+# scripts, and later HTTPS/authenticated gateway if required.
+#
+# Production installation without USB/BOOTSEL recoverability remains blocked
+# until a genuine bad-app rollback solution and power-cut tests are completed.

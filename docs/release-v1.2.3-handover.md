@@ -1,3 +1,5 @@
+**Hinweis zum Monorepo-Umzug am 2026-12-05:** Firmware-Quellen und PlatformIO-Dateien liegen ab jetzt unter firmware/. Dieser fruehere Releasebericht dokumentiert den historischen Zustand. Siehe [G11](g11-monorepo-consolidation.md) fuer aktuelle Befehle und Pfade.
+
 # Energy Meter HA-FU – V1.2.3 Release & Handover
 
 **Prepared:** 2026-12-04  

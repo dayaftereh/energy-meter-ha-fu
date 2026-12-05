@@ -2,7 +2,7 @@
 from pathlib import Path
 repo=Path(__file__).resolve().parents[1]
 src=repo/"src/main.cpp"
-md=(repo/"docs/api-v1.md").read_text("utf-8")
+md=(repo.parent/"docs/api-v1.md").read_text("utf-8")
 assert ")apimd" not in md
 s=src.read_text("utf-8")
 a=s.index('static const char api_docs[] PROGMEM=R"apimd(')

@@ -1,0 +1,19 @@
+{
+  "status": "HOLD_NOT_PRODUCTION_APPROVED",
+  "open_gates": [
+    "C66/C67 certified Y1 capacitors/supplier approval and manual THT fit",
+    "T1/J6 isolation/creepage/clearance/HiPot/fab approval",
+    "Via tenting and soldermask process approval at JLCPCB",
+    "SW1/SW2 real contact mapping on first hardware article",
+    "U1/U3 power thermals; USB both orientations; Ethernet functional tests",
+    "90 ohm USB and 100 ohm Ethernet impedance coupon/TDR only as agreed",
+    "Assembly STEP lacks 5 VRML-only model solids (J4, J6, SW1, SW2, T1)",
+    "PnP origin/rotation and THT assembly confirmation"
+  ],
+  "4_layer": true,
+  "board_sha256": "9b5d81a95021fd1fca7186fa66c07da915918114514773dc202f83695b51850a",
+  "source_pcbroute_candidate_id": "000002",
+  "gerber_geometry_changed_only": "F.SilkS",
+  "R54_R55_LCSC": "C137676",
+  "STEP_files": "mechanically identical reused RC0.6.57 STEP/VRML, see provenance"
+}

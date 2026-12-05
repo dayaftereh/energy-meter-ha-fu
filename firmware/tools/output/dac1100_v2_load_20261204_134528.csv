@@ -1,0 +1,5 @@
+﻿timestamp_local,uptime_ms,slave_id,state,voltage_candidate_v,current_candidate_a,active_power_candidate_w,reactive_power_candidate_var,apparent_power_candidate_va,power_factor_candidate,frequency_candidate_hz,energy_import_candidate_kwh,energy_export_candidate_kwh
+2026-12-04T13:45:28,78418,3,ok,236.059,0.0,0.0,0.0,0.0,0.0,50.0,0.0,0.0
+2026-12-04T13:45:28,78418,4,ok,236.063,0.0,0.0,0.0,0.0,0.0,50.0,0.0,0.0
+2026-12-04T13:45:29,79410,3,ok,236.059,0.0,0.0,0.0,0.0,0.0,50.0,0.0,0.0
+2026-12-04T13:45:29,79410,4,ok,236.063,0.0,0.0,0.0,0.0,0.0,50.0,0.0,0.0

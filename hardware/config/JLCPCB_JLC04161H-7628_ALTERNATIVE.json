@@ -1,0 +1,259 @@
+{
+  "schema": "energy-meter-jlcpcb-alternative-impedance/v1",
+  "state": "EVALUATED_OPTION_NOT_SELECTED_FOR_FAB",
+  "evaluated_date": "2026-10-30",
+  "current_candidate": {
+    "candidate_id": 6,
+    "SHA256": "bd8c3003b7a2e1becdb0d83efcf62fb9fdc563fce15e4baee0e3f8f21674d760",
+    "stackup": "JLC04161H-3313",
+    "PCB_unchanged": true
+  },
+  "alternate": {
+    "stackup": "JLC04161H-7628(Standard/Finished thickness1.59mm +/-10%)",
+    "layers": 4,
+    "nominal_board_thickness_mm": 1.6,
+    "outer_copper_oz": 1,
+    "inner_copper_oz": 0.5,
+    "outer_dielectrics": {
+      "prepreg": "7628 RC49%",
+      "each_mm": 0.2104,
+      "estimated_Er": 4.4
+    },
+    "core_mm": 1.065,
+    "nominal_Core_Er_assumption": 4.43,
+    "L2_GND_plane": true,
+    "calculator_type": "Differential Pair (Non coplanar), L1 referenced to L2, Width/Spacing Complement OFF",
+    "source_url": "https://jlcpcb.com/pcb-impedance-calculator",
+    "notes": "Values read from live official JLCPCB browser calculator on 2026-10-30; tolerances/final stackup fabrication must be selected in JLCPCB order; not measured impedance",
+    "recommended_width_spacing_at_90_USB": {
+      "ohms": 90,
+      "width_mm": 0.2474,
+      "spacing_mm": 0.1501
+    },
+    "recommended_width_spacing_at_100_ETH": {
+      "ohms": 100,
+      "width_mm": 0.1826,
+      "spacing_mm": 0.1501
+    },
+    "alternate_100_ETH_gap0p18": {
+      "ohms": 100,
+      "width_mm": 0.2113,
+      "spacing_mm": 0.1801
+    },
+    "WIZnet_mdi_nominal_width_min_mm": 0.15239999999999998,
+    "WIZnet_mdi_nominal_width_max_mm": 0.30479999999999996,
+    "WIZnet_source": "https://docs.wiznet.io/Design-Guide/hardware_design_guide"
+  },
+  "single_trial": {
+    "directory": "C:\\ASH\\Workspace\\Projects\\energie-meter-rp2040\\_pcbroot\\candidates\\000006\\RC01_QA\\JLC7628_SINGLE_TRIAL",
+    "board_SHA256": "c74582108a21dfec1e855ca2976b10cd75ee33884be9a9b167544552150380c5",
+    "native_DRC": 0,
+    "opens": 0,
+    "schematic_parity": 0,
+    "ERC": 0,
+    "without_relocating_components": true,
+    "without_rerouting_segments": true,
+    "narrow_escape_tracks": [
+      {
+        "net": "USB_MCU_P",
+        "endpoints": [
+          [
+            124.5,
+            129.0625
+          ],
+          [
+            124.5,
+            128.05
+          ]
+        ],
+        "from_width": 0.2474,
+        "to_width": 0.2,
+        "length_mm": 1.0125
+      },
+      {
+        "net": "USB_MCU_P",
+        "endpoints": [
+          [
+            124.5,
+            128.05
+          ],
+          [
+            124.8,
+            127.75
+          ]
+        ],
+        "from_width": 0.2474,
+        "to_width": 0.2,
+        "length_mm": 0.4243
+      },
+      {
+        "net": "USB_MCU_N",
+        "endpoints": [
+          [
+            124.9,
+            129.0625
+          ],
+          [
+            124.9,
+            128.4875
+          ]
+        ],
+        "from_width": 0.2474,
+        "to_width": 0.2,
+        "length_mm": 0.575
+      },
+      {
+        "net": "USB_CONN_P",
+        "endpoints": [
+          [
+            107.35,
+            125.25
+          ],
+          [
+            108.8,
+            125.25
+          ]
+        ],
+        "from_width": 0.2474,
+        "to_width": 0.2,
+        "length_mm": 1.45
+      },
+      {
+        "net": "USB_CONN_P",
+        "endpoints": [
+          [
+            108.8,
+            125.25
+          ],
+          [
+            109.3,
+            125.75
+          ]
+        ],
+        "from_width": 0.2474,
+        "to_width": 0.2,
+        "length_mm": 0.7071
+      }
+    ],
+    "signal_groups": {
+      "USB_DIFF_90R": {
+        "target": {
+          "impedance_ohm": 90,
+          "trace_width_mm": 0.2474,
+          "edge_gap_mm": 0.1501
+        },
+        "L1_track_count": 37,
+        "L3_track_count": 24,
+        "L1_track_total_mm": 21.235,
+        "L3_track_total_mm": 58.154,
+        "widths_before": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.2,
+            "n": 37
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.2,
+            "n": 24
+          }
+        ],
+        "widths_trial": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.2,
+            "n": 5
+          },
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.2474,
+            "n": 32
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.2,
+            "n": 24
+          }
+        ]
+      },
+      "ETH_MDI_100R": {
+        "target": {
+          "impedance_ohm": 100,
+          "trace_width_mm": 0.1826,
+          "edge_gap_mm": 0.1501
+        },
+        "L1_track_count": 44,
+        "L3_track_count": 30,
+        "L1_track_total_mm": 32.712,
+        "L3_track_total_mm": 42.045,
+        "widths_before": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.17,
+            "n": 44
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.17,
+            "n": 30
+          }
+        ],
+        "widths_trial": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.1826,
+            "n": 44
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.17,
+            "n": 30
+          }
+        ]
+      },
+      "ETH_CABLE_100R": {
+        "target": {
+          "impedance_ohm": 100,
+          "trace_width_mm": 0.1826,
+          "edge_gap_mm": 0.1501
+        },
+        "L1_track_count": 30,
+        "L3_track_count": 14,
+        "L1_track_total_mm": 32.722,
+        "L3_track_total_mm": 20.458,
+        "widths_before": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.17,
+            "n": 30
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.17,
+            "n": 14
+          }
+        ],
+        "widths_trial": [
+          {
+            "layer": "L1_COMPONENTS_CRITICAL_SIGNALS",
+            "width_mm": 0.1826,
+            "n": 30
+          },
+          {
+            "layer": "L3_POWER_PLANES_SLOW_SIGNALS",
+            "width_mm": 0.17,
+            "n": 14
+          }
+        ]
+      }
+    }
+  },
+  "release_gate_fail_reasons": [
+    "111 L1 segments are widened, but neighboring differential centerline paths have NOT been rerouted to 0.1501mm edge spacing",
+    "68 existing L3 high-speed copper segments remain: L1 controlled geometry is not valid for L3",
+    "WIZnet W5500 MDI vias and mismatched copper pair lengths remain",
+    "Vendor-controlled impedance option has NOT been selected/approved in manufacturing portal",
+    "Project canonical main PCB and PCBRoute native Candidate validation still require reconciliation"
+  ],
+  "fabrication_approved": false
+}

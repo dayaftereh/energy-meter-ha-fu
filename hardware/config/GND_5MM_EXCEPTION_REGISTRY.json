@@ -1,0 +1,14 @@
+{
+  "schema": "energy-meter-gnd-length-exceptions/v1",
+  "maximum_mm": 5,
+  "layers": [
+    "F.Cu",
+    "In2.Cu",
+    "B.Cu"
+  ],
+  "converter_reference": "U3",
+  "converter_part": "TPS62162DSGR buck DC/DC 3.3V (01 Power)",
+  "named_rule_area": "ENERGY_METER_APPROVED_BUCK_GND_EXCEPTION_U3",
+  "approved_groups": [],
+  "comment": "No exceptions currently. Any future >5mm GND converter route requires an explicit named KiCad rule area containing U3, a fully identified connected track group UUID allowlist, documented human approval and a fresh KiCad DRC plus independent checker PASS. Do NOT whitelist by net or courtyard alone."
+}

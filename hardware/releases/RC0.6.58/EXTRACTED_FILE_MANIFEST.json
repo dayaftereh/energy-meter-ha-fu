@@ -1,0 +1,80 @@
+[
+  {
+    "path": "hardware/releases/RC0.6.58/02_STEP_und_3D/RC0658_ASSEMBLY_STEP_AVAILABLE_SOLIDS_ONLY.step",
+    "sha256": "d339e4ce2df6c80b7c9feb655d04e3580372ec4438a7e07966f57127519bf0bb",
+    "bytes": 5035532,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/02_STEP_und_3D/RC0658_BARE_PCB_4L.step",
+    "sha256": "6cf6874988cab748e8562dc561fad8c631faea3549e50ce156df5723ecb9d340",
+    "bytes": 488752,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/03_BOM_und_PickPlace/RC0658_ASSEMBLY_BOM_REVIEW_ONLY.csv",
+    "sha256": "562bb5d98c563b3c74d59ba93fc2f42e3dfc214dd72c610381c8c35511713290",
+    "bytes": 14252,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/03_BOM_und_PickPlace/RC0658_FULL_KiCad_BOM.csv",
+    "sha256": "c5d85790de51dd30686b5460fbc57a096558194336c4c4a4c57915ba48f3e1e8",
+    "bytes": 14664,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/03_BOM_und_PickPlace/RC0658_back_SMD_REVIEW_ONLY.csv",
+    "sha256": "2f78b0dba8182984481e1a881e3aa538b27d088bb966433e244aa6f0992a9c85",
+    "bytes": 36,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/03_BOM_und_PickPlace/RC0658_front_SMD_REVIEW_ONLY.csv",
+    "sha256": "dd02f93972a585d7655506d1622fe3aa97d393573f281e73a38b932e44e67ab2",
+    "bytes": 8318,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/FINAL_DESIGN_FREEZE_20261106.md",
+    "sha256": "1dbd385203c0bea9091552248b720d70de6ddf0a53d9462c9e601dc28a6fd809",
+    "bytes": 1598,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/NOT_FOR_PRODUCTION_HOLD.txt",
+    "sha256": "b3a44a3c86644f5cc2607bc776cd5b15a62a7cd9ef3dd0eee3410e6d63c78578",
+    "bytes": 308,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/Original_RC0658_MANIFEST.json",
+    "sha256": "5758a2c14e4834f8ca24a55c7c74f2fdff436c84b1d838465cddd6e9da267b17",
+    "bytes": 8485,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/RC0658_DRC_PARITY.rpt",
+    "sha256": "4627de058026443745019ac0cfbdc6a1dc8b48051d25b7929c609a27a0b09d2a",
+    "bytes": 536,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/RC0658_ERC.rpt",
+    "sha256": "c887bed1afb0629fbfde8649cec56ddbd704ca5332d15f7925b9d2f4f4a01d96",
+    "bytes": 559,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/RC0658_FAB_PCBA_REVIEW_CHECKLIST.json",
+    "sha256": "12d4c0c523c8c96da2a83b09fea11edbf4459b4678f10ff37bda453962fa04e9",
+    "bytes": 940,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  },
+  {
+    "path": "hardware/releases/RC0.6.58/05_QA_und_Freigabe/RC0658_RELEASE_INDEX_20261106.md",
+    "sha256": "14379721d45c59015ced0002367b312b86473bd4509b6a1da1ddbd69e677d239",
+    "bytes": 2612,
+    "source_archive": "hardware/kicad/manufacturing/Energy_Meter_RP2040_RC0.6.58_KOMPLETT.zip"
+  }
+]
