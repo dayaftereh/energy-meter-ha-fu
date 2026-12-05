@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "source": "GET /api/v1/measurements",
+  "notes": "Candidate DAC1100 V2 fields are provisional and MUST NOT be offered as Energy Dashboard consumption/return sensors until register and direction validation. All values use SI units indicated here. For status stale or unknown use native_value=null (not zero).",
+  "fields": {
+    "voltage_v": {
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "suggested_precision": 2,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "current_a": {
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "suggested_precision": 3,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "active_power_w": {
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "apparent_power_va": {
+      "unit": "VA",
+      "device_class": "apparent_power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "reactive_power_var": {
+      "unit": "var",
+      "device_class": "reactive_power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "frequency_hz": {
+      "unit": "Hz",
+      "device_class": "frequency",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "power_factor": {
+      "unit": null,
+      "device_class": "power_factor",
+      "state_class": "measurement",
+      "suggested_precision": 3,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": false
+    },
+    "energy_import_kwh": {
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "suggested_precision": 3,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": true
+    },
+    "energy_export_kwh": {
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "suggested_precision": 3,
+      "verification": "validated_profile",
+      "energy_dashboard_enabled": true
+    },
+    "voltage_candidate_v": {
+      "unit": "V",
+      "device_class": "voltage",
+      "state_class": "measurement",
+      "suggested_precision": 2,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "current_candidate_a": {
+      "unit": "A",
+      "device_class": "current",
+      "state_class": "measurement",
+      "suggested_precision": 3,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "active_power_candidate_w": {
+      "unit": "W",
+      "device_class": "power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "reactive_power_candidate_var": {
+      "unit": "var",
+      "device_class": "reactive_power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "apparent_power_candidate_va": {
+      "unit": "VA",
+      "device_class": "apparent_power",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "power_factor_candidate": {
+      "unit": null,
+      "device_class": "power_factor",
+      "state_class": "measurement",
+      "suggested_precision": 3,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "frequency_candidate_hz": {
+      "unit": "Hz",
+      "device_class": "frequency",
+      "state_class": "measurement",
+      "suggested_precision": 1,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "energy_import_candidate_kwh": {
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "suggested_precision": 3,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    },
+    "energy_export_candidate_kwh": {
+      "unit": "kWh",
+      "device_class": "energy",
+      "state_class": "total_increasing",
+      "suggested_precision": 3,
+      "verification": "provisional",
+      "energy_dashboard_enabled": false
+    }
+  }
+}
