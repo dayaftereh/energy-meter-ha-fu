@@ -1,12 +1,83 @@
-# Home Assistant – Energiezähler-Integration (geplant)
+# Energy Meter HA-FU - Home Assistant Integration
 
-Dieser Ordner ist der zukünftige Platz für eine **native Home-Assistant-Custom-Integration** für RP2040/W5500 Energy Meter HA-FU. Der Nutzer wird im nächsten Schritt die vorhandene Home-Assistant-Umgebung und gewünschte Anbindung erklären. **Noch keine installierte oder fertige Integration.**
+**Status (2026-12-06): Planung fuer die erste native Custom Integration. Noch nicht installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
-Vorläufige Architektur:
-- `custom_components/energy_meter_ha_fu/`: spätere Home-Assistant-Integration (Config Flow, Koordinator, Messwert-Sensoren, Netzwerkdiagnose, ggf. Update-Entity).
-- `tests/`: API-Mocks, Auth-/Signatur- und Upgrade-Protokolltests.
-- `examples/ota_shell_command.yaml`: bisheriges Beispiel für manuell überwachte, signierte REST-Updates. Je nach Home-Assistant-Installation kann ein eigener Prozess oder Add-on erforderlich sein.
+Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
-Die Netzwerk-REST-API und signierte OTA-Firmware werden unter `../firmware/` entwickelt; Gerätedokumentation unter `../docs/api-v1.md`. **Den privaten OTA-Signaturschlüssel niemals auf Home Assistant ablegen.**
+## Zielbild
 
-Release-Prinzip: Komponenten separat versionieren (Firmware, Hardware RC-Stand, Home-Assistant-Integration), aber gemeinsam im Git-Monorepo testen und veröffentlichen. Bestehende Test-Firmware `EM-HA-FU-1.3.4-ota` bleibt ein Laborstand; vor Einbau ohne USB-Zugang fehlen Rollback- und Power-Cut-Tests.
+Ein Energy Meter RP2040/W5500 wird per Ethernet mit DHCP verbunden. Home Assistant entdeckt den Gateway nach spaeterer Firmware-Ergaenzung ueber **Zeroconf/mDNS**, bietet die Einrichtung an und erstellt fuer die angeschlossenen Modbus-Slaves getrennte Geraete und Sensoren. Alternativ ist eine manuelle Einrichtung per Hostname/IP moeglich. Jeder Sensor erhaelt stabile Unique-IDs sowie die korrekte physikalische Einheit und Statistikklasse. GitHub Releases und signierte REST-OTA-Updates werden spaeter als Home-Assistant-Updatefunktion integriert.
+
+**Wichtig:** Die Gateway-Firmware bietet bereits REST-Messwerte und signiertes REST-OTA. Zeroconf/mDNS existiert auf dem RP2040 noch **nicht**, und die HA-Custom-Integration ist noch nicht implementiert. Die OTA-Laborversion ist `EM-HA-FU-1.3.4-ota`. Der RP2040 steht aktuell **nicht** im HA-Netzwerk. Ein echtes End-to-End-Abnahmeszenario ist daher spaeter erforderlich.
+
+## Naechste zehn Aufgaben (geordneter Arbeitsplan)
+
+Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten einen eigenen Git-Commit, passende Tests und einen neuen Checkpoint. `[ ]` bedeutet offen; das Anlegen dieser Liste ist **keine** Implementierung.
+
+### 1. Entwicklungsstand und API-Vertrag einfrieren
+- [ ] Die bestehenden Endpunkte `/api/v1/info`, `/api/v1/devices`, `/api/v1/measurements`, `/api/v1/config` und `/api/v1/ota` anhand `../docs/api-v1.md` als maschinenlesbare JSON-Testfixtures erfassen.
+- [ ] Antwortfelder, Fehlerfaelle, Frische-/Statuswerte und die Zuordnung `WS100-1943` versus `DAC1100 V2` dokumentieren.
+- **Abnahme:** Fixtures/Schema-Tests laufen lokal ohne Hardware; reale API bleibt unveraendert. **Hardware noetig:** Nein.
+
+### 2. Integration-Grundgeruest und HACS-Metadaten anlegen
+- [ ] `custom_components/energy_meter_ha_fu/` mit `manifest.json`, `__init__.py`, `const.py`, `config_flow.py`, `strings.json`/Translations und sauberer Unload-Logik entwickeln.
+- [ ] Kompatibilitaet zu der vorhandenen HA-Installation und HACS-Repositorystruktur pruefen; noch keine automatischen HA-Neustarts.
+- **Abnahme:** HA-Integration laesst sich syntaktisch und durch Config-Flow-Tests laden; keine Aenderung bestehender HA-Geraete. **Hardware noetig:** Nein.
+
+### 3. REST-Client und DataUpdateCoordinator entwickeln
+- [ ] Asynchronen HTTP-Client mit Timeouts, Retry-/Backoff-Strategie, Verfuegbarkeitsstatus und klarer Trennung von Gateway und Zaehlerslots implementieren.
+- [ ] Die RAM-gecacheten Messwerte regelmaessig abfragen, **ohne** bei jedem Sensorabruf neue Modbus-RTU-Transaktionen auszulosen. Die Firmware nutzt nominell ~10 s Modbus-Polling; HA-Intervall abgleichen.
+- **Abnahme:** Tests fuer Erfolg, Timeouts, Offline, HTTP-Fehler, langsame Antwort und Wiederverbindung bestanden. **Hardware noetig:** Nein.
+
+### 4. Sensoren und exakte physikalische Einheiten abbilden
+- [ ] `measurement_schema.json` als verbindlichen Feldkatalog integrieren: V, A, W, VA, var, Hz, dimensionsloser Leistungsfaktor, kWh; passende `device_class` und `state_class`.
+- [ ] `stale`/`unknown` niemals als 0 darstellen; nur valide Werte als Sensorzustand verwenden. Status-/Frischeinformationen diagnostisch verfuegbar halten.
+- **Abnahme:** Unit-, Klasse- und Statistics-Metadaten durch Tests nachgewiesen; existierende `tests/test_measurement_schema.py` bleiben gruen. **Hardware noetig:** Nein.
+
+### 5. Dynamische Geraeteverwaltung fuer 1 bis 32 Modbus-Zaehlerslots
+- [ ] Ein Gateway als Hauptgeraet und jeden aktiven Slave als eigenes HA-Geraet mit dauerhaft stabilen `unique_id`-Werten (Gateway-UID + Slot/Slave + Feld) abbilden.
+- [ ] Hinzufuegen, Entfernen, Umbenennen, zeitweise Offline-Zustaende und wechselnde DHCP-Adresse testen. Dabei verwaiste Entities vermeiden und bestehende Nutzeranpassungen erhalten.
+- **Abnahme:** Mocktests mit 0/1/4/32 Slaves und dynamischen Konfigurationsaenderungen bestanden. **Hardware noetig:** Nein.
+
+### 6. Bidirektionale Energiezaehler und Energiedashboard pruefen
+- [ ] Kumulierten Bezug und Einspeisung in **getrennten kWh-Entities** abbilden; `total_increasing` nur dort verwenden, wo das Zaehlerverhalten diese Klasse tatsaechlich rechtfertigt.
+- [ ] `DAC1100 V2`-Kandidatenwerte als **provisional** kennzeichnen und deren Energiedashboard-Freigabe bis zur echten Register-/Richtungsvalidierung unterbinden.
+- **Abnahme:** Kein erfundener Energiezuwachs bei Offline/Neustart; WS100-Profile statistisch konsistent; DAC-Kandidaten nicht als freigegebene Verbrauchs-/Einspeisezaehler angeboten. **Hardware noetig:** Fuer Grundlagen Nein; DAC-Freigabe spaeter Ja.
+
+### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
+- [ ] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
+- [ ] Auf RP2040-Seite mDNS/Zeroconf-Serviceankuen­digung als **separate Firmwareaufgabe** spezifizieren, danach implementieren und mit Ethernet testen. DHCP-Reservierung optional, keine feste IP voraussetzen.
+- **Abnahme:** Simulierte Discovery, manuelle IP-Einrichtung und Adresswechsel funktionieren; echte Multicast-Erkennung spaeter physisch bestaetigen. **Hardware noetig:** Fuer HA-Mocks Nein; fuer echte Discovery Ja.
+
+### 8. GitHub Releases und signiertes Firmwareupdate integrieren
+- [ ] Die bestehende hostseitige GitHub-Releasepruefung (`../tools/github_release_update.py`) fuer HA als Update-Entitaet/Update-Service weiterentwickeln: stabile Releases, Versionsvergleich, Release Notes und signiertes OTA-Artefakt.
+- [ ] Update ausschliesslich nach ausdruecklicher Freigabe und mit Firmware-eigener RSA-Verifikation ueber `POST /api/v1/ota`; nach Neustart `GET /api/v1/info` kontrollieren.
+- **Abnahme:** Mocks fuer kein Release, neues Release, falsches Board, defekte Signatur, Downgrade, abgebrochenen Transfer und unerwartete Firmwareversion; **kein** reales Update ohne gesonderte Hardwarefreigabe. **Hardware noetig:** Fuer Mocks Nein; echtes OTA Ja.
+
+### 9. Integration auf vorhandenem Home Assistant kontrolliert testen
+- [ ] Im **privaten** Projekt `C:\ASH\Workspace\Projects\homeassistant` vor jeder Aktion den dort dokumentierten Preflight (Ping + authentifizierte API) und Git-/Checkpoint-Status pruefen.
+- [ ] Custom Integration aus dem Produktrepository fuer einen isolierten Mock-/Testaufbau bereitstellen; vorhandene KNX-/MQTT-/Energieintegrationen und Dashboards nicht veraendern. Deploy und HA-Neustart nur in einem abgesprochenen Testfenster.
+- **Abnahme:** Config Flow, Geraete, Entity-Registry, Statistik und Fehlerhandling auf dem tatsaechlichen HA-Core nachgewiesen; Deploy ist ruecknehmbar. **Hardware noetig:** Nein (Mock), echte Geraete erst Aufgabe 10.
+
+### 10. Echte Inbetriebnahme und Freigabe mit Energy Meter im Zielnetz
+- [ ] Nach Anschluss am Standort: DHCP-Reservierung oder Hostname konfigurieren, mDNS-Discovery im realen LAN/VLAN pruefen, alle aktiven Modbus-Slaves/Einheiten/Frischewerte mit Hardware-Referenz vergleichen.
+- [ ] Langanhaltenden Betrieb, Stromunterbrechung und kontrolliertes signiertes OTA-End-to-End inklusive Wiederverbindung und Erhalt der Konfigurationsbaenke pruefen.
+- **Abnahme:** Abnahmeprotokoll mit IP-/Namenswechsel, 1-32-Slave-Verhalten, Sensorstatistiken, HA-Energiedashboard, Firmware-Update und dokumentierten offenen Punkten. **Hardware noetig:** Ja.
+- **Sicherheits-Gate:** Ein gueltig signiertes, aber nicht mehr bootfaehiges Image hat weiterhin keinen nachgewiesenen automatischen Recovery-/Rollback-Weg. Vor Montage ohne USB/BOOTSEL-Servicezugang diesen Punkt inklusive Power-Cut-Tests abschliessen.
+
+## Verbindliche Arbeitsregeln
+
+1. **Produktcode in diesem Public Monorepo**, private Home-Assistant-Hostdaten, Tokens und Installationszustand ausschliesslich im privaten HA-Projekt bzw. Secret Store.
+2. **Keine unbestaetigten Zaehlermesswerte als valide Energiezaehler** publizieren. DAC1100-V2-Register sind noch experimentell.
+3. **Hardware V3/Power-MUX ist ein getrennter Hardware-Releaseprozess**, keine Voraussetzung fuer Aufgaben 1-9; nach physischer Freigabe separat importieren.
+4. **Kein Firmwareupdate/Flashen oder HA-Neustart** allein durch das Abarbeiten dieser Planliste. Reale Geraeteaenderungen nur als bewusst freigegebener Test.
+5. Die Home-Assistant-Integration soll spaeter **ohne feste IP** und mit stabilen Geräte-/Entitaetskennungen funktionieren; Zeroconf ist Komfortfunktion, manuelle Einrichtung bleibt verfuegbar.
+6. Als Grundlage dienen `../docs/api-v1.md`, `measurement_schema.json`, `../docs/g13-open-source-github-release-updates.md` und `../docs/g14-ha-sensor-units-contract.md`.
+
+## Bestehender Projektstand
+
+- Raspberry Pi RP2040/W5500, API v1, bis zu 32 Slave-Slots und signiertes REST-OTA wurden im Firmwareprojekt vorbereitet bzw. getestet.
+- `measurement_schema.json` erfasst die bestehenden Messwerte mit SI-Einheiten und Statistikklassen.
+- Das HACS-/HA-Projekt ist im Produktrepository noch **nicht installiert**; das bisherige `examples/ota_shell_command.yaml` ist nur eine Demo fuer einen betreuten OTA-Ablauf.
+- Die private HA-Installation war per API und SSH erreichbar. Der Energy Meter befindet sich noch nicht im selben Netzwerk.
+- Status jeder Aufgabe wird erst nach realem Ergebnis auf `[x]` gesetzt, mit passendem Commit und Testnachweis.

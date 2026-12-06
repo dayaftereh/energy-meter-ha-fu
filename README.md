@@ -1,3 +1,5 @@
+**Home Assistant Entwicklungsplan:** Die naechsten zehn priorisierten Aufgaben mit Abnahmekriterien, Tests und der Trennung zwischen Mock-Entwicklung und echter Hardware-Inbetriebnahme stehen in [home-assistant/README.md](home-assistant/README.md). Der Plan ist eine Aufgabenliste; die Integration ist noch nicht implementiert.
+
 **Open Source:** Originale Projektbeiträge stehen unter der [MIT-Lizenz](LICENSE). Ausnahmen und Rechteprüfung für Fremdbibliotheken, Herstellerdatenblätter und 3D-Modelle: [Third-Party Notices](THIRD_PARTY_NOTICES.md). Der erste GitHub-Release-Checker für signierte OTA-Pakete ist dokumentiert in [G13](docs/g13-open-source-github-release-updates.md); derzeit ist noch kein stabiles GitHub Release verfügbar. Die Updateprüfung läuft bislang hostseitig, noch nicht in der Firmware-Weboberfläche.
 
 # Energy Meter HA-FU - Gemeinsames Produktrepository
