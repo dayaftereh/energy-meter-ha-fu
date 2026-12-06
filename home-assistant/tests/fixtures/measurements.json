@@ -1,0 +1,229 @@
+{
+  "api_version": 1,
+  "uptime_ms": 120000,
+  "polling": true,
+  "devices": [
+    {
+      "device_id": "m1",
+      "slave_id": 1,
+      "fields": {
+        "voltage_v": {
+          "value": 230.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "current_a": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "active_power_w": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "apparent_power_va": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "reactive_power_var": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "frequency_hz": {
+          "value": 50.0,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "power_factor": {
+          "value": 0.9,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "energy_import_kwh": {
+          "value": 1.25,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "energy_export_kwh": {
+          "value": 0.0,
+          "status": "ok",
+          "age_ms": 1000
+        }
+      }
+    },
+    {
+      "device_id": "m2",
+      "slave_id": 2,
+      "fields": {
+        "voltage_v": {
+          "value": 230.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "current_a": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "active_power_w": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "apparent_power_va": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "reactive_power_var": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "frequency_hz": {
+          "value": 50.0,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "power_factor": {
+          "value": 0.9,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "energy_import_kwh": {
+          "value": 1.25,
+          "status": "ok",
+          "age_ms": 1000
+        },
+        "energy_export_kwh": {
+          "value": 0.0,
+          "status": "ok",
+          "age_ms": 1000
+        }
+      }
+    },
+    {
+      "device_id": "m3",
+      "slave_id": 3,
+      "fields": {
+        "voltage_candidate_v": {
+          "value": 230.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "current_candidate_a": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "active_power_candidate_w": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "reactive_power_candidate_var": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "apparent_power_candidate_va": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "power_factor_candidate": {
+          "value": 0.9,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "frequency_candidate_hz": {
+          "value": 50.0,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "energy_import_candidate_kwh": {
+          "value": 1.25,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "energy_export_candidate_kwh": {
+          "value": 0.0,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        }
+      }
+    },
+    {
+      "device_id": "m4",
+      "slave_id": 4,
+      "fields": {
+        "voltage_candidate_v": {
+          "value": 230.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "current_candidate_a": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "active_power_candidate_w": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "reactive_power_candidate_var": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "apparent_power_candidate_va": {
+          "value": 2.5,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "power_factor_candidate": {
+          "value": 0.9,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "frequency_candidate_hz": {
+          "value": 50.0,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "energy_import_candidate_kwh": {
+          "value": 1.25,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        },
+        "energy_export_candidate_kwh": {
+          "value": 0.0,
+          "status": "ok",
+          "age_ms": 1000,
+          "verification": "provisional"
+        }
+      }
+    }
+  ]
+}

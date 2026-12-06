@@ -1,0 +1,7 @@
+{
+  "api_version": 1,
+  "firmware": "EM-HA-FU-1.3.4-ota",
+  "uptime_ms": 120000,
+  "polling": true,
+  "ip": "192.0.2.10"
+}

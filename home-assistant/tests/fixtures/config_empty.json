@@ -1,0 +1,9 @@
+{
+  "schema_version": 3,
+  "revision": 2,
+  "read_only": false,
+  "requires_usb_unlock": false,
+  "max_devices": 32,
+  "active_count": 0,
+  "devices": []
+}

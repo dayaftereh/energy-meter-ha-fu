@@ -15,9 +15,9 @@ Ein Energy Meter RP2040/W5500 wird per Ethernet mit DHCP verbunden. Home Assista
 Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten einen eigenen Git-Commit, passende Tests und einen neuen Checkpoint. `[ ]` bedeutet offen; das Anlegen dieser Liste ist **keine** Implementierung.
 
 ### 1. Entwicklungsstand und API-Vertrag einfrieren
-- [ ] Die bestehenden Endpunkte `/api/v1/info`, `/api/v1/devices`, `/api/v1/measurements`, `/api/v1/config` und `/api/v1/ota` anhand `../docs/api-v1.md` als maschinenlesbare JSON-Testfixtures erfassen.
-- [ ] Antwortfelder, Fehlerfaelle, Frische-/Statuswerte und die Zuordnung `WS100-1943` versus `DAC1100 V2` dokumentieren.
-- **Abnahme:** Fixtures/Schema-Tests laufen lokal ohne Hardware; reale API bleibt unveraendert. **Hardware noetig:** Nein.
+- [x] Die bestehenden Endpunkte `/api/v1/info`, `/api/v1/devices`, `/api/v1/measurements`, `/api/v1/config` und `/api/v1/ota` anhand `../docs/api-v1.md` als maschinenlesbare JSON-Testfixtures erfassen.
+- [x] Antwortfelder, Fehlerfaelle, Frische-/Statuswerte und die Zuordnung `WS100-1943` versus `DAC1100 V2` dokumentieren.
+- **Abnahme:** PASS. Acht anonymisierte GET-Fixtures anhand echter RP2040-Antworten, 12 REST-Vertragstests plus vier Einheitentests, keine Hardware-Aenderung. Siehe tests/fixtures/README.md. **Hardware noetig:** Nein.
 
 ### 2. Integration-Grundgeruest und HACS-Metadaten anlegen
 - [ ] `custom_components/energy_meter_ha_fu/` mit `manifest.json`, `__init__.py`, `const.py`, `config_flow.py`, `strings.json`/Translations und sauberer Unload-Logik entwickeln.

@@ -1,0 +1,37 @@
+{
+  "api_version": 1,
+  "devices": [
+    {
+      "device_id": "m1",
+      "slot": 1,
+      "slave_id": 1,
+      "name": "WS100 Test A",
+      "driver_type": "ws100_1943",
+      "enabled": true
+    },
+    {
+      "device_id": "m2",
+      "slot": 2,
+      "slave_id": 2,
+      "name": "WS100 Test B",
+      "driver_type": "ws100_1943",
+      "enabled": true
+    },
+    {
+      "device_id": "m3",
+      "slot": 3,
+      "slave_id": 3,
+      "name": "DAC1100 Candidate A",
+      "driver_type": "dac1100_v2_candidate",
+      "enabled": true
+    },
+    {
+      "device_id": "m4",
+      "slot": 4,
+      "slave_id": 4,
+      "name": "DAC1100 Candidate B",
+      "driver_type": "dac1100_v2_candidate",
+      "enabled": true
+    }
+  ]
+}

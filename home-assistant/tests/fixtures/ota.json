@@ -1,0 +1,9 @@
+{
+  "ota_supported": true,
+  "mode": "signed_rsa2048_pkcs1_sha256",
+  "state": "idle",
+  "accepted": 0,
+  "rejected": 0,
+  "max_image_bytes": 1966080,
+  "requires_usb_recovery_test": true
+}
