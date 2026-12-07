@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-06): Planung fuer die erste native Custom Integration. Noch nicht installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1 und 2 abgeschlossen; native Integration v0.1.0 als testbares Grundgeruest im Root-custom_components-Verzeichnis. Noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -8,7 +8,7 @@ Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die priv
 
 Ein Energy Meter RP2040/W5500 wird per Ethernet mit DHCP verbunden. Home Assistant entdeckt den Gateway nach spaeterer Firmware-Ergaenzung ueber **Zeroconf/mDNS**, bietet die Einrichtung an und erstellt fuer die angeschlossenen Modbus-Slaves getrennte Geraete und Sensoren. Alternativ ist eine manuelle Einrichtung per Hostname/IP moeglich. Jeder Sensor erhaelt stabile Unique-IDs sowie die korrekte physikalische Einheit und Statistikklasse. GitHub Releases und signierte REST-OTA-Updates werden spaeter als Home-Assistant-Updatefunktion integriert.
 
-**Wichtig:** Die Gateway-Firmware bietet bereits REST-Messwerte und signiertes REST-OTA. Zeroconf/mDNS existiert auf dem RP2040 noch **nicht**, und die HA-Custom-Integration ist noch nicht implementiert. Die OTA-Laborversion ist `EM-HA-FU-1.3.4-ota`. Der RP2040 steht aktuell **nicht** im HA-Netzwerk. Ein echtes End-to-End-Abnahmeszenario ist daher spaeter erforderlich.
+**Wichtig:** Die Gateway-Firmware bietet bereits REST-Messwerte und signiertes REST-OTA. Zeroconf/mDNS existiert auf dem RP2040 noch **nicht**, und die HA-Custom-Integration besitzt bislang **nur Grundgeruest und manuellen Config-Flow**, noch keine Sensoren. Die OTA-Laborversion ist `EM-HA-FU-1.3.4-ota`. Der RP2040 steht aktuell **nicht** im HA-Netzwerk. Ein echtes End-to-End-Abnahmeszenario ist daher spaeter erforderlich.
 
 ## Naechste zehn Aufgaben (geordneter Arbeitsplan)
 
@@ -20,9 +20,9 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** PASS. Acht anonymisierte GET-Fixtures anhand echter RP2040-Antworten, 12 REST-Vertragstests plus vier Einheitentests, keine Hardware-Aenderung. Siehe tests/fixtures/README.md. **Hardware noetig:** Nein.
 
 ### 2. Integration-Grundgeruest und HACS-Metadaten anlegen
-- [ ] `custom_components/energy_meter_ha_fu/` mit `manifest.json`, `__init__.py`, `const.py`, `config_flow.py`, `strings.json`/Translations und sauberer Unload-Logik entwickeln.
-- [ ] Kompatibilitaet zu der vorhandenen HA-Installation und HACS-Repositorystruktur pruefen; noch keine automatischen HA-Neustarts.
-- **Abnahme:** HA-Integration laesst sich syntaktisch und durch Config-Flow-Tests laden; keine Aenderung bestehender HA-Geraete. **Hardware noetig:** Nein.
+- [x] `../custom_components/energy_meter_ha_fu/` mit `manifest.json`, `__init__.py`, `const.py`, `config_flow.py`, `strings.json`/Translations und sauberer Unload-Logik entwickeln.
+- [x] Kompatibilitaet zu der vorhandenen HA-Installation und HACS-Repositorystruktur pruefen; noch keine automatischen HA-Neustarts.
+- **Abnahme:** PASS in Offline-Stubs: HACS-Root-Struktur, Manifest, manuelle MAC-basierte Einrichtung, Uebersetzungen, Setup/Unload und 29/29 Offline-Tests. Der echte HA-Core-2026.11.3-Laufzeittest bleibt Aufgabe 9; Brands-Listing ist noch offen. Siehe ../docs/g17-ha-native-integration-scaffold.md. **Hardware noetig:** Nein.
 
 ### 3. REST-Client und DataUpdateCoordinator entwickeln
 - [ ] Asynchronen HTTP-Client mit Timeouts, Retry-/Backoff-Strategie, Verfuegbarkeitsstatus und klarer Trennung von Gateway und Zaehlerslots implementieren.

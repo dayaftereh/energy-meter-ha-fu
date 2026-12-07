@@ -1,0 +1,12 @@
+{
+  "domain": "energy_meter_ha_fu",
+  "name": "Energy Meter HA-FU",
+  "version": "0.1.0",
+  "documentation": "https://github.com/dayaftereh/energy-meter-ha-fu",
+  "issue_tracker": "https://github.com/dayaftereh/energy-meter-ha-fu/issues",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "requirements": [],
+  "iot_class": "local_polling"
+}

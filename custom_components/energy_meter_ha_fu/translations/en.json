@@ -1,0 +1,25 @@
+{
+  "title": "Energy Meter HA-FU",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Energy Meter",
+        "description": "Enter the local hostname or IP address of your Energy Meter gateway.",
+        "data": {
+          "host": "Hostname or IP address"
+        },
+        "data_description": {
+          "host": "Local HTTP endpoint (e.g. energy-meter.local or 192.168.1.50)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to Energy Meter",
+      "invalid_device": "This device is not a compatible Energy Meter",
+      "invalid_host": "Enter a valid local hostname or IP address"
+    },
+    "abort": {
+      "already_configured": "This Energy Meter is already configured"
+    }
+  }
+}
