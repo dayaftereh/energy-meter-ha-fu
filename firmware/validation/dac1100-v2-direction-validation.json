@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "model": "DAC1100 V2",
+  "driver_type": "dac1100_v2_candidate",
+  "firmware_image_at_observation": "EM-HA-FU-1.3.4-ota",
+  "overall_profile_status": "provisional",
+  "import_direction": {
+    "status": "observed_live_on_one_device",
+    "physical_device": "DAC-4",
+    "slot": 4,
+    "modbus_slave_id": 4,
+    "sample_utc": [
+      "2026-12-07T15:30:29Z",
+      "2026-12-07T15:30:40Z"
+    ],
+    "readings": [
+      {
+        "voltage_candidate_v": 235.367,
+        "current_candidate_a": 0.106,
+        "active_power_candidate_w": 8.535,
+        "power_factor_candidate": 0.403,
+        "energy_import_candidate_kwh": 0.001,
+        "energy_export_candidate_kwh": 0
+      },
+      {
+        "voltage_candidate_v": 235.306,
+        "current_candidate_a": 0.105,
+        "active_power_candidate_w": 8.646,
+        "power_factor_candidate": 0.411,
+        "energy_import_candidate_kwh": 0.001,
+        "energy_export_candidate_kwh": 0
+      }
+    ],
+    "previous_export_and_import_reading": {
+      "observed_utc": "2026-12-07T13:18:26Z",
+      "energy_import_candidate_kwh": 0,
+      "energy_export_candidate_kwh": 0
+    },
+    "conclusion": "Positive load and positive active power with increment from 0 to 0.001 kWh import observed; export remains zero. Not calibrated.",
+    "precision_note": "Previous 0.000 kWh and later 0.001 kWh are separate live REST observations. Do not infer exact increment time."
+  },
+  "export_direction": {
+    "status": "pending",
+    "planned_physical_device": "DAC-3",
+    "modbus_slave_id": 3,
+    "reason": "User will apply reversed / exporting load after import test."
+  },
+  "home_assistant_gates": {
+    "candidate_entities_enabled_by_default": false,
+    "candidate_energy_total_increasing_enabled": false
+  },
+  "firmware_release_gate": {
+    "production_map_verified": false,
+    "require_both_physical_directions": true,
+    "require_reference_meter_for_accuracy": true
+  }
+}

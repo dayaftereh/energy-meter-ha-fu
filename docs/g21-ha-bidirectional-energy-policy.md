@@ -27,3 +27,6 @@ Die DAC1100-V2-Register sind weiterhin **provisional**. Noch ungeprueft sind Reg
 **Gesamtstand: 51/51 Offline-HA-Tests bestanden.** Kein Flash, kein Home-Assistant-Deploy, kein Netzwerkkonfigurationswechsel.
 
 **Wichtig:** Das ist die Softwareseitige Absicherung von Roadmap-Aufgabe 6. Die echte **negative Zaehlrichtung** (DAC1100 V2, Register-/Vorzeichenvalidierung mit Referenzmessung) ist explizit **noch nicht abgeschlossen** und wird vom Nutzer gesondert am Messgeraet untersucht. Ohne diesen Test erfolgt keine Freigabe als Home-Assistant-Energiedashboard-Zaehler.
+
+
+**DAC-4 Zwischenstand 07.12.2026:** Bezugsrichtung an Slave 4 live beobachtet: Strom +0,106/+0,105 A, Wirkleistung +8,535/+8,646 W, Bezugszaehler stieg von 0,000 auf 0,001 kWh, Einspeisezaehler blieb 0,000 kWh. DAC-3 Einspeisung ist noch offen; DAC-Profil insgesamt weiterhin provisional. Details: [G25](g25-dac1100-v2-positive-import-live-validation-2026-12-07.md).

@@ -46,6 +46,8 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 
 **WS100-1 Hardware-Live-Nachweis (07.12.2026):** Negative Wirkleistung und steigender Exportzaehler bei konstantem Importzaehler wurden bestaetigt. WS100 bidirektionale Grundfunktion: PASS; DAC1100 V2 bleibt provisional und wird separat geprueft. [Messprotokoll G24](../docs/g24-ws100-1943-bidirectional-live-validation-2026-12-07.md).
 
+**DAC1100 V2 Live-Zwischenstand (07.12.2026):** DAC-4/Slave 4 in positiver Bezugsrichtung bestaetigt (positive Leistung, import_kwh 0,000 -> 0,001). DAC-3 negative Einspeiserichtung bleibt OFFEN; kein pauschales Entfernen der HA-Provisional-Sperre. [G25 Messprotokoll](../docs/g25-dac1100-v2-positive-import-live-validation-2026-12-07.md).
+
 ### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
 - [x] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
 - [ ] Auf RP2040-Seite mDNS/Zeroconf-Serviceankuen­digung als **separate Firmwareaufgabe** spezifizieren, danach implementieren und mit Ethernet testen. DHCP-Reservierung optional, keine feste IP voraussetzen.
