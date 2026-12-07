@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 128" role="img" aria-labelledby="title desc">
+  <title id="title">Energy Meter — Modbus RTU · Ethernet · Home Assistant</title>
+  <desc id="desc">Energy Meter vector logo with rounded-square meter and interconnected bus icon</desc>
+  <rect x="5" y="5" width="118" height="118" rx="25" fill="#092b47"/>
+  <rect x="13" y="13" width="102" height="102" rx="19" fill="#103c5b"/>
+  <rect x="22" y="23" width="84" height="59" rx="12" fill="#ecfaff"/>
+  <path d="M37 55a27 27 0 0 1 54 0" fill="none" stroke="#b7d5e0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M37 55a27 27 0 0 1 18-25" fill="none" stroke="#2d9cdb" stroke-width="8" stroke-linecap="round"/>
+  <path d="M55 30a27 27 0 0 1 36 25" fill="none" stroke="#00b8a9" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="64" cy="56" r="6" fill="#092b47"/>
+  <path d="M64 56l17-19" stroke="#092b47" stroke-width="6" stroke-linecap="round"/>
+  <path d="M64 37 52 60h11l-5 18 20-26H66z" fill="#ffb02e" stroke="#e98d15" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M29 96h70" stroke="#36bdd2" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="35" cy="96" r="7" fill="#092b47" stroke="#79e1e3" stroke-width="4"/>
+  <circle cx="64" cy="96" r="7" fill="#092b47" stroke="#79e1e3" stroke-width="4"/>
+  <circle cx="93" cy="96" r="7" fill="#092b47" stroke="#79e1e3" stroke-width="4"/>
+  <path d="M35 103v6m29-6v6m29-6v6" stroke="#79e1e3" stroke-width="3" stroke-linecap="round"/>
+  <text x="149" y="66" fill="#092b47" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.6">Energy Meter</text>
+  <path d="M151 79h388" stroke="#bcdbe6" stroke-width="2"/>
+  <text x="151" y="107" fill="#23839d" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="600" letter-spacing="1">MODBUS RTU  ·  ETHERNET  ·  HA</text>
+</svg>

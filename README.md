@@ -4,6 +4,11 @@
 
 # Energy Meter HA-FU - Gemeinsames Produktrepository
 
+![Energy Meter Logo](assets/branding/energy-meter-logo-preview.png)
+
+**Energy Meter HA-FU:** Ethernet / Modbus RTU / Home Assistant. Die SVG-Originale, kompakte Browser-Icons und alternative Bridge-Grafik liegen im [Branding-Verzeichnis](assets/branding/README.md).
+
+
 **Monorepo-Stand 2026-12-05:** Firmware + Weboberflaeche + REST/OTA, KiCad RC0.6.58 mit Gerber/STEP/BOM und FreeCAD-Konstruktionen, dokumentierte Release-Artefakte sowie vorbereitetes Home-Assistant-Projektverzeichnis. Dies ist das **eine zentrale Entwicklungsrepository**, nicht zwei unabhaengig zu pflegende Kopien.
 
 | Bereich | Zweck |

@@ -1,3 +1,5 @@
+Branding: Das eigene Energy-Meter-Icon und Logo werden in custom_components/energy_meter_ha_fu/brand/ mitgeliefert: icon.png, icon@2x.png und logo.png. Home Assistant ab 2026.3 lädt diese Dateien aus der Custom Integration; kein fremdes Home-Assistant-Markenlogo. Die Darstellung in einem echten HA-System ist erst nach Installation testbar.
+
 # Energy Meter HA-FU - Home Assistant Integration
 
 **Status (2026-12-07): Roadmap-Aufgaben 1–6 softwareseitig abgeschlossen; 7/8 mit HA-Discovery und gesperrter Update-Entity vorbereitet; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**

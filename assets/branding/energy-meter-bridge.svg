@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="t d">
+<title id="t">Energy Meter HA-FU – Ethernet to Modbus RTU bridge</title>
+<desc id="d">Ethernet and Home Assistant on the left, energy measuring controller board in the middle, Modbus RTU metering bus on the right.</desc>
+<rect x="4" y="4" width="752" height="212" rx="32" fill="#092b47"/>
+<rect x="11" y="11" width="738" height="198" rx="27" fill="#f3fbff"/>
+<g stroke="#0a7097" stroke-width="7" stroke-linecap="round" fill="none">
+<path d="M151 94h87M514 94h88"/><path d="M590 94h110M613 94v48M657 94v48M700 94v48"/>
+</g>
+<rect x="27" y="43" width="122" height="104" rx="22" fill="#097bd0"/>
+<path d="M48 93l40-39 40 39v35h-80z" fill="#fff"/>
+<path d="M69 118v-20m0 0l17-16m-17 16l-16-16" stroke="#097bd0" stroke-width="6" stroke-linecap="round" fill="none"/>
+<g fill="#097bd0"><circle cx="69" cy="118" r="6"/><circle cx="86" cy="82" r="6"/><circle cx="53" cy="82" r="6"/></g>
+<text x="88" y="174" text-anchor="middle" fill="#092b47" font-family="Arial,sans-serif" font-weight="700" font-size="19">Ethernet / HA</text>
+<rect x="239" y="24" width="274" height="166" rx="29" fill="#0c4362"/>
+<rect x="253" y="38" width="246" height="139" rx="23" fill="#11a88b"/>
+<rect x="275" y="49" width="200" height="78" rx="16" fill="#f3fbff"/>
+<path d="M306 100a70 70 0 0 1 138 0" stroke="#22a9e3" stroke-width="13" fill="none" stroke-linecap="round"/>
+<path d="M393 52a69 69 0 0 1 51 48" stroke="#0bb89c" stroke-width="13" fill="none" stroke-linecap="round"/>
+<path d="M376 103l34-36" stroke="#092b47" stroke-width="8" stroke-linecap="round"/>
+<circle cx="376" cy="103" r="8" fill="#092b47"/>
+<path d="M367 73l-16 31h13l-8 22 32-37h-17l10-16z" fill="#ff9d1c"/>
+<rect x="340" y="142" width="71" height="38" rx="7" fill="#092b47"/>
+<g stroke="#f3fbff" stroke-width="4"><path d="M355 142v-9M372 142v-9M389 142v-9M355 180v-6M372 180v-6M389 180v-6"/></g>
+<g fill="#11a88b"><circle cx="238" cy="94" r="12"/><circle cx="514" cy="94" r="12"/></g>
+<g fill="#092b47"><rect x="598" y="143" width="33" height="33" rx="8"/><rect x="641" y="143" width="33" height="33" rx="8"/><rect x="684" y="143" width="33" height="33" rx="8"/></g>
+<g fill="#b9ffdf"><rect x="605" y="150" width="19" height="12" rx="2"/><rect x="648" y="150" width="19" height="12" rx="2"/><rect x="691" y="150" width="19" height="12" rx="2"/></g>
+<text x="658" y="66" text-anchor="middle" fill="#092b47" font-family="Arial,sans-serif" font-weight="700" font-size="21">Modbus RTU</text>
+<text x="375" y="205" text-anchor="middle" fill="#092b47" font-family="Arial,sans-serif" font-weight="700" font-size="18">Energy Meter Controller</text>
+</svg>

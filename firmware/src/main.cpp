@@ -25,7 +25,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.9-ota";
+static const char* marker="EM-HA-FU-1.3.10-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -1023,6 +1023,8 @@ static const char webpage[] PROGMEM=R"html(<!doctype html>
 <html lang="de">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Energy Meter HA-FU | Dashboard</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+RW5lcmd5IE1ldGVyIGljb248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5Sb3VuZGVkLXNxdWFyZSBlbmVyZ3kgbWV0ZXIgd2l0aCBwb3dlciBib2x0LCBNb2RidXMgYnVzIG5vZGVzIGFuZCBuZXR3b3JrIGNvbm5lY3Rpb248L2Rlc2M+CiAgPHJlY3QgeD0iNSIgeT0iNSIgd2lkdGg9IjExOCIgaGVpZ2h0PSIxMTgiIHJ4PSIyNSIgZmlsbD0iIzA5MmI0NyIvPgogIDxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjEwMiIgaGVpZ2h0PSIxMDIiIHJ4PSIxOSIgZmlsbD0iIzEwM2M1YiIvPgogIDxyZWN0IHg9IjIyIiB5PSIyMyIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU5IiByeD0iMTIiIGZpbGw9IiNlY2ZhZmYiLz4KICA8cGF0aCBkPSJNMzcgNTVhMjcgMjcgMCAwIDEgNTQgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjdkNWUwIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zNyA1NWEyNyAyNyAwIDAgMSAxOC0yNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmQ5Y2RiIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik01NSAzMGEyNyAyNyAwIDAgMSAzNiAyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBiOGE5IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjY0IiBjeT0iNTYiIHI9IjYiIGZpbGw9IiMwOTJiNDciLz4KICA8cGF0aCBkPSJNNjQgNTZsMTctMTkiIHN0cm9rZT0iIzA5MmI0NyIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjQgMzcgNTIgNjBoMTFsLTUgMTggMjAtMjZINjZ6IiBmaWxsPSIjZmZiMDJlIiBzdHJva2U9IiNlOThkMTUiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yOSA5Nmg3MCIgc3Ryb2tlPSIjMzZiZGQyIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjM1IiBjeT0iOTYiIHI9IjciIGZpbGw9IiMwOTJiNDciIHN0cm9rZT0iIzc5ZTFlMyIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPGNpcmNsZSBjeD0iNjQiIGN5PSI5NiIgcj0iNyIgZmlsbD0iIzA5MmI0NyIgc3Ryb2tlPSIjNzllMWUzIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8Y2lyY2xlIGN4PSI5MyIgY3k9Ijk2IiByPSI3IiBmaWxsPSIjMDkyYjQ3IiBzdHJva2U9IiM3OWUxZTMiIHN0cm9rZS13aWR0aD0iNCIvPgogIDxwYXRoIGQ9Ik0zNSAxMDN2Nm0yOS02djZtMjktNnY2IiBzdHJva2U9IiM3OWUxZTMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPg==">
+<meta name="theme-color" content="#092b47">
 <style>
 :root{color-scheme:dark;--bg:#0b141f;--surface:#152534;--raised:#1c3041;--edge:#30485b;--text:#eef6fa;--muted:#a2bbcc;--good:#6ee0ba;--amber:#fbd18d;--red:#ff9da0;--blue:#8ebeff}
 *{box-sizing:border-box}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 70% -30%,#224157 0,#0b141f 62%);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -1065,11 +1067,12 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 .md-view pre code{background:none;color:#dcebf7;padding:0}
 .md-view .table-scroll{margin:12px 0;border:1px solid var(--edge);border-radius:8px}.md-view table{min-width:500px}
 .md-view th,.md-view td{vertical-align:top}
+.brand-heading{display:flex;align-items:center;gap:12px}.brand-icon{width:44px;height:44px;flex-shrink:0}@media(max-width:480px){.brand-icon{width:32px;height:32px}.brand-heading{gap:8px}}
 </style></head>
 <body>
 <div class="shell">
 <header class="top">
-<div><div class="overline">RP2040 · RS485 / Modbus RTU</div><h1>Energy Meter HA-FU</h1><p data-i18n="subtitle">Lokales Energie-Monitoring in Echtzeit</p></div>
+<div><div class="overline">RP2040 · RS485 / Modbus RTU</div><h1 class="brand-heading"><img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+RW5lcmd5IE1ldGVyIGljb248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjIj5Sb3VuZGVkLXNxdWFyZSBlbmVyZ3kgbWV0ZXIgd2l0aCBwb3dlciBib2x0LCBNb2RidXMgYnVzIG5vZGVzIGFuZCBuZXR3b3JrIGNvbm5lY3Rpb248L2Rlc2M+CiAgPHJlY3QgeD0iNSIgeT0iNSIgd2lkdGg9IjExOCIgaGVpZ2h0PSIxMTgiIHJ4PSIyNSIgZmlsbD0iIzA5MmI0NyIvPgogIDxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjEwMiIgaGVpZ2h0PSIxMDIiIHJ4PSIxOSIgZmlsbD0iIzEwM2M1YiIvPgogIDxyZWN0IHg9IjIyIiB5PSIyMyIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU5IiByeD0iMTIiIGZpbGw9IiNlY2ZhZmYiLz4KICA8cGF0aCBkPSJNMzcgNTVhMjcgMjcgMCAwIDEgNTQgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjdkNWUwIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zNyA1NWEyNyAyNyAwIDAgMSAxOC0yNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmQ5Y2RiIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik01NSAzMGEyNyAyNyAwIDAgMSAzNiAyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBiOGE5IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjY0IiBjeT0iNTYiIHI9IjYiIGZpbGw9IiMwOTJiNDciLz4KICA8cGF0aCBkPSJNNjQgNTZsMTctMTkiIHN0cm9rZT0iIzA5MmI0NyIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjQgMzcgNTIgNjBoMTFsLTUgMTggMjAtMjZINjZ6IiBmaWxsPSIjZmZiMDJlIiBzdHJva2U9IiNlOThkMTUiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0yOSA5Nmg3MCIgc3Ryb2tlPSIjMzZiZGQyIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjM1IiBjeT0iOTYiIHI9IjciIGZpbGw9IiMwOTJiNDciIHN0cm9rZT0iIzc5ZTFlMyIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPGNpcmNsZSBjeD0iNjQiIGN5PSI5NiIgcj0iNyIgZmlsbD0iIzA5MmI0NyIgc3Ryb2tlPSIjNzllMWUzIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8Y2lyY2xlIGN4PSI5MyIgY3k9Ijk2IiByPSI3IiBmaWxsPSIjMDkyYjQ3IiBzdHJva2U9IiM3OWUxZTMiIHN0cm9rZS13aWR0aD0iNCIvPgogIDxwYXRoIGQ9Ik0zNSAxMDN2Nm0yOS02djZtMjktNnY2IiBzdHJva2U9IiM3OWUxZTMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPg==" width="44" height="44" alt="" aria-hidden="true">Energy Meter HA-FU</h1><p data-i18n="subtitle">Lokales Energie-Monitoring in Echtzeit</p></div>
 <label class="lang"><span data-i18n="language">Sprache</span><select id="language" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 </header>
 <div id="status" class="status" data-state="loading" role="status" aria-live="polite">
