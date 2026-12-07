@@ -24,7 +24,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.4-ota";
+static const char* marker="EM-HA-FU-1.3.5-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -869,7 +869,16 @@ static void json_measurements(EthernetClient& c){
       const Reading& v=dev.readings[i];
       c.print('"');c.print(f.name);c.print("\":{\"value\":");
       if(v.valid)c.print(v.value,3);else c.print("null");
-      if(!dev.ws100)c.print(",\"verification\":\"provisional\"");
+      // Directional sign and separate energy counters were proven at DAC-3
+      // (export) and DAC-4 (import) on 2026-12-07. Current remains an unsigned
+      // magnitude even when active_power is negative; other fields have not
+      // been metrologically verified. Preserve API field names for clients.
+      if(!dev.ws100){
+        bool direction_verified=(i==2 || i==7 || i==8);
+        c.print(direction_verified
+          ? ",\"verification\":\"direction_verified\""
+          : ",\"verification\":\"provisional\"");
+      }
       c.print(",\"status\":\"");c.print(json_status(v,i,dev.ws100));
       c.print("\",\"age_ms\":");
       if(v.valid)c.print(uint32_t(millis()-v.last_ok_ms));else c.print("null");
@@ -964,7 +973,7 @@ WS100-1943: `voltage_v`, `current_a`, `active_power_w`, `apparent_power_va`, `re
 
 DAC1100 V2 (candidate mapping): `voltage_candidate_v`, `current_candidate_a`, `active_power_candidate_w`, `reactive_power_candidate_var`, `apparent_power_candidate_va`, `power_factor_candidate`, `frequency_candidate_hz`, `energy_import_candidate_kwh`, `energy_export_candidate_kwh`.
 
-DAC power/energy registers and energy direction are **not yet calibrated against a known load**. Treat these values as provisional, not billing-grade.
+DAC power direction and separate import/export energy counters were functionally verified on 2026-12-07 (DAC-4 import, DAC-3 export); these fields report verification: direction_verified. DAC current reports magnitude rather than signed direction and other DAC fields remain verification: provisional. No calibrated metrology or billing-grade approval.
 
 ## Network settings and error LED
 
@@ -1149,8 +1158,8 @@ const fields=Object.entries(d.fields).map(([k,v])=>{
  const age=v.age_ms===null?'':(' · '+t('age',{s:Math.round(v.age_ms/1000)}));
  return '<tr><td>'+esc(l[lang==='de'?0:1])+'</td><td class="num">'+esc(value)+'</td><td class="'+(state==='current'?'state-good':'state-bad')+'">'+esc(t(state)+age)+'</td></tr>';
 }).join('');
-const provisional=Object.keys(d.fields).some(k=>k.includes('candidate'));
-return '<article class="card"><h3>'+esc(names.get(d.slave_id)||('Slave '+d.slave_id))+'</h3><p class="sub">'+esc(t('slaveid'))+' '+d.slave_id+(provisional?' · '+esc(t('provisional')):'')+'</p><div class="table-scroll"><table><thead><tr><th>'+esc(t('livevalues'))+'</th><th class="num">Value</th><th>Status</th></tr></thead><tbody>'+fields+'</tbody></table></div></article>'
+const provisional=Object.entries(d.fields).some(([k,v])=>v.verification==='provisional');
+return '<article class="card"><h3>'+esc(names.get(d.slave_id)||('Slave '+d.slave_id))+'</h3><p class="sub">'+esc(t('slaveid'))+' '+d.slave_id+(provisional?' · '+esc(lang==='de'?'Richtung geprüft; übrige Werte vorläufig':'Direction verified; other values provisional'):'')+'</p><div class="table-scroll"><table><thead><tr><th>'+esc(t('livevalues'))+'</th><th class="num">Value</th><th>Status</th></tr></thead><tbody>'+fields+'</tbody></table></div></article>'
 }).join('');
 }
 function renderSettings(cfg){

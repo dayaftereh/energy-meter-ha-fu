@@ -30,3 +30,6 @@ Die DAC1100-V2-Register sind weiterhin **provisional**. Noch ungeprueft sind Reg
 
 
 **DAC-4 Zwischenstand 07.12.2026:** Bezugsrichtung an Slave 4 live beobachtet: Strom +0,106/+0,105 A, Wirkleistung +8,535/+8,646 W, Bezugszaehler stieg von 0,000 auf 0,001 kWh, Einspeisezaehler blieb 0,000 kWh. DAC-3 Einspeisung ist noch offen; DAC-Profil insgesamt weiterhin provisional. Details: [G25](g25-dac1100-v2-positive-import-live-validation-2026-12-07.md).
+
+
+**DAC1100 V2 Richtungsnachweis 07.12.2026:** DAC-4 Bezug (positive Wirkleistung und steigender Bezugszaehler) sowie DAC-3 Einspeisung (negative Wirkleistung, steigender Einspeisezaehler) sind live bestaetigt. Der Strom an DAC-3 war trotz negativer Wirkleistung positiv; sein Vorzeichen ist deshalb **nicht validiert**. Firmware-Quellversion 1.3.5-ota markiert nur Leistungsrichtung und Import/Export-Energie als direction_verified, andere Werte bleiben provisional. [Messprotokoll G26](g26-dac1100-v2-bidirectional-firmware-build-2026-12-07.md).

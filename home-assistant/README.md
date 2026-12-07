@@ -48,6 +48,8 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 
 **DAC1100 V2 Live-Zwischenstand (07.12.2026):** DAC-4/Slave 4 in positiver Bezugsrichtung bestaetigt (positive Leistung, import_kwh 0,000 -> 0,001). DAC-3 negative Einspeiserichtung bleibt OFFEN; kein pauschales Entfernen der HA-Provisional-Sperre. [G25 Messprotokoll](../docs/g25-dac1100-v2-positive-import-live-validation-2026-12-07.md).
 
+**DAC1100 V2 Firmware-Richtungsfreigabe (07.12.2026):** DAC-3 Einspeisung (negative Leistung, export 0,000 -> 0,001) und DAC-4 Bezug (import 0,000 -> 0,001) funktional bestaetigt. Quell-Build 1.3.5-ota kennzeichnet nur diese drei Felder als direction_verified; Stromvorzeichen und weitere DAC-Messwerte bleiben vorlaeufig, DAC-HA-Energiedashboard bleibt gesperrt. [G26](../docs/g26-dac1100-v2-bidirectional-firmware-build-2026-12-07.md).
+
 ### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
 - [x] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
 - [ ] Auf RP2040-Seite mDNS/Zeroconf-Serviceankuen­digung als **separate Firmwareaufgabe** spezifizieren, danach implementieren und mit Ethernet testen. DHCP-Reservierung optional, keine feste IP voraussetzen.

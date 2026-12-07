@@ -3,7 +3,7 @@
   "model": "DAC1100 V2",
   "driver_type": "dac1100_v2_candidate",
   "firmware_image_at_observation": "EM-HA-FU-1.3.4-ota",
-  "overall_profile_status": "provisional",
+  "overall_profile_status": "direction_functionally_verified",
   "import_direction": {
     "status": "observed_live_on_one_device",
     "physical_device": "DAC-4",
@@ -40,10 +40,36 @@
     "precision_note": "Previous 0.000 kWh and later 0.001 kWh are separate live REST observations. Do not infer exact increment time."
   },
   "export_direction": {
-    "status": "pending",
-    "planned_physical_device": "DAC-3",
+    "status": "observed_live_on_one_device",
+    "physical_device": "DAC-3",
+    "slot": 3,
     "modbus_slave_id": 3,
-    "reason": "User will apply reversed / exporting load after import test."
+    "sample_utc": [
+      "2026-12-07T15:46:00Z",
+      "2026-12-07T15:46:11Z"
+    ],
+    "readings": [
+      {
+        "current_candidate_a": 0.132,
+        "active_power_candidate_w": -9.491,
+        "power_factor_candidate": -0.329,
+        "energy_import_candidate_kwh": 0,
+        "energy_export_candidate_kwh": 0.001
+      },
+      {
+        "current_candidate_a": 0.133,
+        "active_power_candidate_w": -9.614,
+        "power_factor_candidate": -0.332,
+        "energy_import_candidate_kwh": 0,
+        "energy_export_candidate_kwh": 0.001
+      }
+    ],
+    "previous_export_reading": {
+      "observed_utc": "2026-12-07T15:30:40Z",
+      "energy_export_candidate_kwh": 0
+    },
+    "conclusion": "Negative active power and power factor; export energy counter rose from 0.000 to 0.001 kWh while import stayed 0.000 kWh.",
+    "caveat": "Current magnitude remained positive 0.132-0.133 A in export direction. Current sign is NOT verified and is not labeled signed."
   },
   "home_assistant_gates": {
     "candidate_entities_enabled_by_default": false,
@@ -52,6 +78,19 @@
   "firmware_release_gate": {
     "production_map_verified": false,
     "require_both_physical_directions": true,
-    "require_reference_meter_for_accuracy": true
-  }
+    "require_reference_meter_for_accuracy": true,
+    "directional_function_verified": true
+  },
+  "field_verification": {
+    "active_power_candidate_w": "direction_verified",
+    "energy_import_candidate_kwh": "direction_verified",
+    "energy_export_candidate_kwh": "direction_verified",
+    "current_candidate_a": "provisional_signed_direction",
+    "voltage_candidate_v": "provisional_accuracy",
+    "reactive_power_candidate_var": "provisional_accuracy",
+    "apparent_power_candidate_va": "provisional_accuracy",
+    "power_factor_candidate": "provisional_accuracy",
+    "frequency_candidate_hz": "provisional_accuracy"
+  },
+  "source_firmware_target": "EM-HA-FU-1.3.5-ota"
 }
