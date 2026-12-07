@@ -9,6 +9,8 @@
 - Ein gueltiger Zaehlwert `0` bleibt `0`; `stale`, `unknown`, Offline und negative kumulative kWh-Werte werden als nicht verfuegbar markiert, nicht als kuenstlicher Nullwert.
 - Wiederverbindung nach Offline bewahrt die vom Geraet gelieferte Semantik; HA berechnet die Statistik aus echten Zaehlerstaenden. Ein tatsaechlicher Reset/Rollover ist gesondert gegen das Geraeteverhalten zu pruefen.
 
+**Live-Nachweis 07.12.2026:** WS100-1 (m1) nach Umkehr der Stromrichtung: Strom -0,141 A / -0,132 A, Wirkleistung -11 W / -9 W, Energiebezug konstant 0,640 kWh und Einspeisezaehler von 0,000 auf 0,010 kWh gestiegen. Damit ist die negative Richtung mit separater Exportzaehlung funktional bestaetigt (keine metrologische Langzeitfreigabe). Details: [G24 WS100 bidirektionaler Live-Test](g24-ws100-1943-bidirectional-live-validation-2026-12-07.md).
+
 ## Zaehlertyp DAC1100 V2
 
 Die DAC1100-V2-Register sind weiterhin **provisional**. Noch ungeprueft sind Registerbelegung, Vorzeichen und die physikalische Bezugs-/Einspeiserichtung. Bis diese Werte mit Referenzlast in beiden Richtungen validiert sind:

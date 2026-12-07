@@ -44,6 +44,8 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - [x] `DAC1100 V2`-Kandidatenwerte als **provisional** kennzeichnen und deren Energiedashboard-Freigabe bis zur echten Register-/Richtungsvalidierung unterbinden.
 - **Abnahme:** Software-Gate PASS: WS100 Bezug/Einspeisung in getrennten kWh-Entities, negative Wirkleistung bleibt unabhaengiger Momentanwert, Offline/Unknown erfindet keine kWh. DAC-Kandidaten bleiben standardmaessig deaktiviert und ohne freigegebene Energiestatistik. 51/51 Offline-Tests bestanden. **Hardware-Freigabe DAC1100-V2-Richtungsregister steht separat aus und wird bewusst nicht behauptet.** Details: ../docs/g21-ha-bidirectional-energy-policy.md. **Hardware noetig:** Fuer diese Softwarepruefung Nein; DAC-Freigabe spaeter Ja.
 
+**WS100-1 Hardware-Live-Nachweis (07.12.2026):** Negative Wirkleistung und steigender Exportzaehler bei konstantem Importzaehler wurden bestaetigt. WS100 bidirektionale Grundfunktion: PASS; DAC1100 V2 bleibt provisional und wird separat geprueft. [Messprotokoll G24](../docs/g24-ws100-1943-bidirectional-live-validation-2026-12-07.md).
+
 ### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
 - [x] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
 - [ ] Auf RP2040-Seite mDNS/Zeroconf-Serviceankuen­digung als **separate Firmwareaufgabe** spezifizieren, danach implementieren und mit Ethernet testen. DHCP-Reservierung optional, keine feste IP voraussetzen.
