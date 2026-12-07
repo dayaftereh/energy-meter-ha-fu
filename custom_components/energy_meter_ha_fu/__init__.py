@@ -1,7 +1,7 @@
 """Native Home Assistant custom integration for Energy Meter HA-FU.
 
-Task 3: one central REST coordinator per gateway. Sensor entities are added
-in task 4; real Home Assistant deployment is reserved for task 9.
+Task 4: shared REST coordinator and sensor platform; real Home Assistant
+deployment is reserved for task 9.
 """
 
 from __future__ import annotations
@@ -33,11 +33,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # unhandled exception is mapped by HA core as a retryable setup error.
         raise ConfigEntryNotReady(f"Energy Meter gateway unavailable: {exc}") from exc
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Drop coordinator reference; HA disposes its refresh timer on removal."""
+    if not await hass.config_entries.async_unload_platforms(entry, ["sensor"]):
+        return False
     entries = hass.data.get(DOMAIN)
     if entries is not None:
         entries.pop(entry.entry_id, None)

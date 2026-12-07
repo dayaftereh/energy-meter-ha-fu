@@ -169,8 +169,16 @@ class MockedFlow(unittest.TestCase):
         result=asyncio.run(flow.async_step_user({"host":"https://evil.example/"}))
         self.assertEqual(result["errors"]["host"],"invalid_host")
     def test_lifecycle(self):
+        class ConfigEntries:
+            async def async_forward_entry_setups(self, entry, platforms):
+                assert platforms == ["sensor"]
+            async def async_unload_platforms(self, entry, platforms):
+                assert platforms == ["sensor"]
+                return True
         class Hass:
-            data={}
+            def __init__(self):
+                self.data={}
+                self.config_entries=ConfigEntries()
         class Entry:
             entry_id="test"
             data={"host":"http://192.0.2.10","mac":NETWORK["mac"]}

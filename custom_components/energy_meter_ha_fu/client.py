@@ -7,6 +7,7 @@ the client never triggers extra Modbus RTU reads or writes configuration.
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -111,7 +112,7 @@ class EnergyMeterClient:
                     raise EnergyMeterApiError("Invalid measurement field")
                 value = field.get("value")
                 if field["status"] == "ok" and (
-                    type(value) not in (int, float)
+                    type(value) not in (int, float) or not math.isfinite(value)
                 ):
-                    raise EnergyMeterApiError("An OK field must contain a numeric value")
+                    raise EnergyMeterApiError("An OK field must contain a finite numeric value")
         return payload

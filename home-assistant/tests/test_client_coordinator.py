@@ -82,7 +82,35 @@ def stubs():
     aiohttp.ClientSession=object
     aiohttp.ClientError=type("ClientError",(Exception,),{})
     ha.config_entries=config_entries
+    sensor_mod=types.ModuleType("homeassistant.components.sensor")
+    class SensorDeviceClass(str):
+        pass
+    class SensorStateClass(str):
+        MEASUREMENT="measurement"
+        TOTAL_INCREASING="total_increasing"
+        TOTAL="total"
+    class SensorEntityDescription:
+        def __init__(self,**kwargs):
+            self.__dict__.update(kwargs)
+    class SensorEntity:
+        pass
+    sensor_mod.SensorDeviceClass=SensorDeviceClass
+    sensor_mod.SensorStateClass=SensorStateClass
+    sensor_mod.SensorEntityDescription=SensorEntityDescription
+    sensor_mod.SensorEntity=SensorEntity
+    components_mod=types.ModuleType("homeassistant.components")
+    entity_mod=types.ModuleType("homeassistant.helpers.entity")
+    entity_mod.DeviceInfo=lambda **kwargs:kwargs
+    class CoordinatorEntity:
+        def __class_getitem__(cls,value):return cls
+        def __init__(self,coordinator):self.coordinator=coordinator
+        @property
+        def available(self):return self.coordinator.last_update_success
+    updates.CoordinatorEntity=CoordinatorEntity
     return {
+        "homeassistant.components":components_mod,
+        "homeassistant.components.sensor":sensor_mod,
+        "homeassistant.helpers.entity":entity_mod,
         "homeassistant":ha,"homeassistant.config_entries":config_entries,
         "homeassistant.core":core,"homeassistant.exceptions":exceptions,
         "homeassistant.helpers":helpers,
@@ -99,9 +127,11 @@ class Task3(unittest.TestCase):
         cls.client=importlib.import_module("custom_components.energy_meter_ha_fu.client")
         cls.coordinator=importlib.import_module("custom_components.energy_meter_ha_fu.coordinator")
         cls.integrate=importlib.import_module("custom_components.energy_meter_ha_fu")
+        cls.sensor=importlib.import_module("custom_components.energy_meter_ha_fu.sensor")
     @classmethod
     def tearDownClass(cls):
         for name in (
+            "custom_components.energy_meter_ha_fu.sensor",
             "custom_components.energy_meter_ha_fu.client",
             "custom_components.energy_meter_ha_fu.coordinator",
             "custom_components.energy_meter_ha_fu",
@@ -111,6 +141,72 @@ class Task3(unittest.TestCase):
     def client_for(self, **responses):
         session=FakeSession(responses)
         return self.client.EnergyMeterClient(session,"http://meter.local",timeout=0.02),session
+    def test_packaged_metadata_matches_canonical(self):
+        packaged=ROOT/"custom_components"/"energy_meter_ha_fu"/"measurement_schema.json"
+        canonical=ROOT/"home-assistant"/"measurement_schema.json"
+        self.assertEqual(json.loads(packaged.read_text("utf-8")),
+                         json.loads(canonical.read_text("utf-8")))
+        self.assertEqual(len(self.sensor.SENSOR_FIELDS),18)
+
+    def test_initial_sensor_generation_and_units(self):
+        client,_=self.client_for(
+            info=fixture("info"),devices=fixture("devices"),
+            measurements=fixture("measurements"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="sensor-test")
+        asyncio.run(coord.async_refresh())
+        class Hass:
+            data={"energy_meter_ha_fu":{"test":coord}}
+        class Entry:
+            entry_id="test"
+            data={"mac":"02:40:07:34:43:33"}
+        entities=[]
+        async def go():
+            await self.sensor.async_setup_entry(Hass(),Entry(),entities.extend)
+        asyncio.run(go())
+        self.assertEqual(len(entities),36)
+        self.assertEqual(len({entity._attr_unique_id for entity in entities}),36)
+        selected=next(e for e in entities if e._device_id=="m1" and e._field_name=="energy_import_kwh")
+        self.assertEqual(selected.entity_description.native_unit_of_measurement,"kWh")
+        self.assertEqual(selected.entity_description.state_class,"total_increasing")
+        self.assertEqual(selected.entity_description.device_class,"energy")
+        self.assertTrue(selected.entity_description.entity_registry_enabled_default)
+        self.assertEqual(selected.native_value,1.25)
+        self.assertTrue(selected.available)
+        self.assertIn("024007344333", selected._attr_unique_id)
+        self.assertEqual(selected._attr_device_info["identifiers"],
+                         {("energy_meter_ha_fu","02:40:07:34:43:33_m1")})
+        self.assertEqual(selected._attr_device_info["via_device"],
+                         ("energy_meter_ha_fu","02:40:07:34:43:33"))
+
+    def test_candidate_energy_not_in_statistics_by_default(self):
+        meta=self.sensor.SENSOR_FIELDS
+        self.assertEqual(len(meta),18)
+        for key in meta:
+            description=self.sensor._description(key)
+            self.assertEqual(description.native_unit_of_measurement,meta[key]["unit"])
+            self.assertEqual(description.device_class,meta[key]["device_class"])
+            if meta[key]["verification"]=="provisional":
+                self.assertFalse(description.entity_registry_enabled_default)
+                if meta[key]["device_class"]=="energy":
+                    self.assertIsNone(description.state_class)
+
+    def test_sensor_stale_unavailable_not_zero(self):
+        client,_=self.client_for(
+            info=fixture("info"),devices=fixture("devices"),
+            measurements=fixture("measurements_stale"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="sensor-stale")
+        asyncio.run(coord.async_refresh())
+        device=coord.devices["m1"]
+        stale=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",device,"active_power_w")
+        valid_zero=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",device,"energy_export_kwh")
+        self.assertFalse(stale.available)
+        self.assertIsNone(stale.native_value)
+        self.assertTrue(valid_zero.available)
+        self.assertEqual(valid_zero.native_value,0.0)
+        coord.last_update_success=False
+        self.assertFalse(valid_zero.available)
+        self.assertIsNone(valid_zero.native_value)
+
     def test_client_read_all_three_endpoints(self):
         client,session=self.client_for(
             info=fixture("info"),devices=fixture("devices"),
@@ -200,6 +296,27 @@ class Task3(unittest.TestCase):
         client,_=self.client_for(measurements=bad)
         with self.assertRaises(self.client.EnergyMeterApiError):
             asyncio.run(client.async_measurements())
+    def test_negative_cumulative_energy_unavailable(self):
+        value=fixture("measurements")
+        value["devices"][0]["fields"]["energy_import_kwh"]["value"]=-10.0
+        client,_=self.client_for(info=fixture("info"),devices=fixture("devices"),
+                                 measurements=value)
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="signed")
+        asyncio.run(coord.async_refresh())
+        sensor=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",
+                                            coord.devices["m1"],"energy_import_kwh")
+        self.assertIsNone(sensor.native_value)
+        self.assertFalse(sensor.available)
+
+    def test_nonfinite_value_rejected(self):
+        for invalid in (float("nan"),float("inf"),float("-inf")):
+            with self.subTest(value=str(invalid)):
+                value=fixture("measurements")
+                value["devices"][0]["fields"]["active_power_w"]["value"]=invalid
+                client,_=self.client_for(measurements=value)
+                with self.assertRaises(self.client.EnergyMeterApiError):
+                    asyncio.run(client.async_measurements())
+
     def test_bad_field_value(self):
         bad=fixture("measurements")
         bad["devices"][0]["fields"]["active_power_w"]["value"]="NaN"
@@ -213,8 +330,16 @@ class Task3(unittest.TestCase):
         with self.assertRaises(self.client.EnergyMeterApiError):
             asyncio.run(client.async_devices())
     def test_lifecycle_and_retryable_startup(self):
+        class ConfigEntries:
+            async def async_forward_entry_setups(self, entry, platforms):
+                assert platforms == ["sensor"]
+            async def async_unload_platforms(self, entry, platforms):
+                assert platforms == ["sensor"]
+                return True
         class Hass:
-            def __init__(self):self.data={}
+            def __init__(self):
+                self.data={}
+                self.config_entries=ConfigEntries()
         class Entry:
             entry_id="test"
             data={"host":"http://meter.local","mac":"02:40:07:34:43:33"}

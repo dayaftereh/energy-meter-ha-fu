@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-07): Roadmap-Aufgaben 1–3 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow und asynchronen REST-Coordinator. Noch keine Sensor-Entities, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1–4 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -30,9 +30,9 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** PASS. Gemeinsamer Coordinator, 15s Messwertabruf, Inventar-Refresh alle vier Poll-Zyklen, Backoff 15/30/60/120 s, Wiederverbindung, keine falschen Nullwerte. 41/41 Offline-HA-Tests bestanden. Siehe ../docs/g18-ha-rest-coordinator.md. **Hardware noetig:** Nein.
 
 ### 4. Sensoren und exakte physikalische Einheiten abbilden
-- [ ] `measurement_schema.json` als verbindlichen Feldkatalog integrieren: V, A, W, VA, var, Hz, dimensionsloser Leistungsfaktor, kWh; passende `device_class` und `state_class`.
-- [ ] `stale`/`unknown` niemals als 0 darstellen; nur valide Werte als Sensorzustand verwenden. Status-/Frischeinformationen diagnostisch verfuegbar halten.
-- **Abnahme:** Unit-, Klasse- und Statistics-Metadaten durch Tests nachgewiesen; existierende `tests/test_measurement_schema.py` bleiben gruen. **Hardware noetig:** Nein.
+- [x] `measurement_schema.json` als verbindlichen Feldkatalog integrieren: V, A, W, VA, var, Hz, dimensionsloser Leistungsfaktor, kWh; passende `device_class` und `state_class`.
+- [x] `stale`/`unknown` niemals als 0 darstellen; nur valide Werte als Sensorzustand verwenden. Status-/Frischeinformationen diagnostisch verfuegbar halten.
+- **Abnahme:** PASS. Native Sensor-Entities mit 18 Einheiten-/Klassen-Mappings, 36 initialen Sensoren fuer vier Testgeraete, korrekter Offline/Stale-Availability, DAC-Kandidaten standardmaessig deaktiviert, negative Energiezaehler und nichtendliche Werte blockiert. 47/47 Offline-Tests bestanden. Siehe ../docs/g19-ha-sensors-units-statistics.md. **Hardware noetig:** Nein.
 
 ### 5. Dynamische Geraeteverwaltung fuer 1 bis 32 Modbus-Zaehlerslots
 - [ ] Ein Gateway als Hauptgeraet und jeden aktiven Slave als eigenes HA-Geraet mit dauerhaft stabilen `unique_id`-Werten (Gateway-UID + Slot/Slave + Feld) abbilden.
