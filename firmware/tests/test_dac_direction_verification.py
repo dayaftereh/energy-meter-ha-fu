@@ -14,7 +14,7 @@ VALIDATION=json.loads((ROOT/"firmware/validation/dac1100-v2-direction-validation
 
 class DacDirection(unittest.TestCase):
     def test_firmware_version(self):
-        self.assertIn('EM-HA-FU-1.3.5-ota', SRC)
+        self.assertIn('EM-HA-FU-1.3.6-ota', SRC)
 
     def test_field_order_and_register_map_stable(self):
         block=SRC.split('static constexpr meters::Field dac_candidates[9]={',1)[1].split('};',1)[0]
@@ -42,6 +42,19 @@ class DacDirection(unittest.TestCase):
         self.assertTrue(VALIDATION["export_direction"]["status"].startswith("observed"))
         self.assertFalse(VALIDATION["firmware_release_gate"]["production_map_verified"])
         self.assertFalse(VALIDATION["home_assistant_gates"]["candidate_energy_total_increasing_enabled"])
+
+    def test_i18n_labels_are_field_specific(self):
+        labels = SRC.split("const labelMap=", 1)[1].split("};", 1)[0]
+        self.assertNotIn("ungeprüft", labels.lower())
+        self.assertNotIn("unverified", labels.lower())
+        self.assertIn("Strombetrag (ohne Richtung)", labels)
+        self.assertIn("Current magnitude (unsigned)", labels)
+        self.assertIn("Wirkleistung (Richtung geprüft)", labels)
+        self.assertIn("Active power (direction verified)", labels)
+        self.assertIn("Energiebezug (Richtung geprüft)", labels)
+        self.assertIn("Energieeinspeisung (Richtung geprüft)", labels)
+        self.assertIn("Blindleistung (vorläufig)", labels)
+        self.assertIn("Scheinleistung (vorläufig)", labels)
 
     def test_ui_warning_is_truthful(self):
         self.assertIn("Richtung geprüft; übrige Werte vorläufig",SRC)
