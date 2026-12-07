@@ -55,6 +55,7 @@ def stubs():
     core.HomeAssistant=object
     exceptions=types.ModuleType("homeassistant.exceptions")
     exceptions.ConfigEntryNotReady=type("ConfigEntryNotReady",(Exception,),{})
+    exceptions.HomeAssistantError=type("HomeAssistantError",(Exception,),{})
     helpers=types.ModuleType("homeassistant.helpers")
     aiohttp_client=types.ModuleType("homeassistant.helpers.aiohttp_client")
     aiohttp_client.async_get_clientsession=lambda _:FakeSession({})
@@ -105,6 +106,9 @@ def stubs():
     sensor_mod.SensorStateClass=SensorStateClass
     sensor_mod.SensorEntityDescription=SensorEntityDescription
     sensor_mod.SensorEntity=SensorEntity
+    update_mod=types.ModuleType("homeassistant.components.update")
+    update_mod.UpdateDeviceClass=types.SimpleNamespace(FIRMWARE="firmware")
+    update_mod.UpdateEntity=type("UpdateEntity",(),{})
     components_mod=types.ModuleType("homeassistant.components")
     entity_mod=types.ModuleType("homeassistant.helpers.entity")
     entity_mod.DeviceInfo=lambda **kwargs:kwargs
@@ -125,6 +129,7 @@ def stubs():
     return {
         "homeassistant.components":components_mod,
         "homeassistant.components.sensor":sensor_mod,
+        "homeassistant.components.update":update_mod,
         "homeassistant.helpers.entity":entity_mod,
         "homeassistant.helpers.device_registry":device_registry,
         "homeassistant":ha,"homeassistant.config_entries":config_entries,
@@ -144,9 +149,13 @@ class Task3(unittest.TestCase):
         cls.coordinator=importlib.import_module("custom_components.energy_meter_ha_fu.coordinator")
         cls.integrate=importlib.import_module("custom_components.energy_meter_ha_fu")
         cls.sensor=importlib.import_module("custom_components.energy_meter_ha_fu.sensor")
+        cls.release=importlib.import_module("custom_components.energy_meter_ha_fu.release")
+        cls.update=importlib.import_module("custom_components.energy_meter_ha_fu.update")
     @classmethod
     def tearDownClass(cls):
         for name in (
+            "custom_components.energy_meter_ha_fu.update",
+            "custom_components.energy_meter_ha_fu.release",
             "custom_components.energy_meter_ha_fu.sensor",
             "custom_components.energy_meter_ha_fu.client",
             "custom_components.energy_meter_ha_fu.coordinator",
@@ -359,6 +368,120 @@ class Task3(unittest.TestCase):
         self.assertFalse(valid_zero.available)
         self.assertIsNone(valid_zero.native_value)
 
+    def test_release_semver_and_installed_firmware(self):
+        r=self.release
+        self.assertEqual(r.installed_version("EM-HA-FU-1.3.4-ota"),"v1.3.4")
+        self.assertTrue(r.parse_version("v1.10.0")>r.parse_version("v1.9.9"))
+        with self.assertRaises(r.FirmwareReleaseError):
+            r.parse_version("v1.4.0-rc1")
+        with self.assertRaises(r.FirmwareReleaseError):
+            r.installed_version("untrusted-firmware")
+
+    @staticmethod
+    def _release_fixture(tag="v1.4.0"):
+        return {
+            "tag_name":tag,"draft":False,"prerelease":False,
+            "html_url":f"https://github.com/dayaftereh/energy-meter-ha-fu/releases/tag/{tag}",
+            "body":"Signed release notes",
+            "assets":[{
+                "name":f"energy-meter-ha-fu-{tag}-ota.ota",
+                "size":50000,
+                "digest":"sha256:"+"a"*64,
+                "browser_download_url":f"https://github.com/dayaftereh/energy-meter-ha-fu/releases/download/{tag}/energy-meter-ha-fu-{tag}-ota.ota",
+            }]
+        }
+
+    def test_release_selects_only_correct_signed_asset(self):
+        good=self.release.resolve_release(self._release_fixture())
+        self.assertEqual(good["version"],"v1.4.0")
+        self.assertTrue(self.release.is_upgrade(good,"v1.3.4"))
+        self.assertFalse(self.release.is_upgrade(good,"v1.5.0"))
+        missing=self._release_fixture()
+        missing["assets"]=[]
+        with self.assertRaises(self.release.FirmwareReleaseError):
+            self.release.resolve_release(missing)
+        wrong=self._release_fixture()
+        wrong["assets"][0]["browser_download_url"]="https://evil.example/unsigned.ota"
+        with self.assertRaises(self.release.FirmwareReleaseError):
+            self.release.resolve_release(wrong)
+        bad=self._release_fixture()
+        bad["prerelease"]=True
+        with self.assertRaises(self.release.FirmwareReleaseError):
+            self.release.resolve_release(bad)
+        mismatch=self._release_fixture()
+        mismatch["assets"][0]["size"]=9000000
+        with self.assertRaises(self.release.FirmwareReleaseError):
+            self.release.resolve_release(mismatch)
+
+    def test_no_stable_github_release_is_no_update(self):
+        session=FakeSession({"https://api.github.com/repos/dayaftereh/energy-meter-ha-fu/releases/latest":FakeResponse(status=404)})
+        # FakeSession uses path splitting, so default metadata route is all URL.
+        client=self.release.ReleaseClient(session)
+        async def go():
+            self.assertIsNone(await client.latest())
+        asyncio.run(go())
+
+    def test_ota_download_sha256_and_redirect_restrictions(self):
+        import hashlib
+        release=self.release.resolve_release(self._release_fixture())
+        image=b"A" * (16384+256)
+        release["asset_size"]=len(image)
+        release["sha256"]="sha256:"+hashlib.sha256(image).hexdigest()
+        class Content:
+            def __init__(self,data):self.data=data
+            async def iter_chunked(self,size):
+                yield self.data
+        class DownloadResponse(FakeResponse):
+            def __init__(self,data, url):
+                super().__init__(status=200)
+                self.url=url
+                self.content_length=len(data)
+                self.content=Content(data)
+        class DownloadSession:
+            def __init__(self,response):self.response=response
+            def get(self,url,**kwargs):return self.response
+        async def go():
+            client=self.release.ReleaseClient(
+                DownloadSession(DownloadResponse(
+                    image,"https://release-assets.githubusercontent.com/downloads/file.ota")))
+            self.assertEqual(await client.download(release),image)
+            wrong=dict(release,sha256="sha256:"+"0"*64)
+            with self.assertRaises(self.release.FirmwareReleaseError):
+                await client.download(wrong)
+            evil=self.release.ReleaseClient(
+                DownloadSession(DownloadResponse(
+                    image,"https://attacker.example/file.ota")))
+            with self.assertRaises(self.release.FirmwareReleaseError):
+                await evil.download(release)
+            oversize=self.release.ReleaseClient(
+                DownloadSession(DownloadResponse(
+                    b"B"*(self.release.MAX_OTA_BYTES+1),
+                    "https://release-assets.githubusercontent.com/file")))
+            with self.assertRaises(self.release.FirmwareReleaseError):
+                await oversize.download(release)
+        asyncio.run(go())
+
+    def test_update_entity_is_read_only_and_install_disabled(self):
+        class Entry:
+            data={"mac":"02:40:07:34:43:33","host":"http://192.0.2.10"}
+        coordinator=types.SimpleNamespace(info={"firmware":"EM-HA-FU-1.3.4-ota"})
+        entity=self.update.EnergyMeterFirmwareUpdate(Entry(),coordinator,object())
+        self.assertEqual(entity._attr_installed_version,"v1.3.4")
+        self.assertEqual(entity._attr_latest_version,"v1.3.4")
+        self.assertEqual(entity._attr_supported_features,0)
+        async def latest():return self.release.resolve_release(self._release_fixture())
+        entity.client.latest=latest
+        asyncio.run(entity.async_update())
+        self.assertEqual(entity._attr_latest_version,"v1.4.0")
+        self.assertTrue(entity.version_is_newer("v1.10.0","v1.9.9"))
+        with self.assertRaises(sys.modules["homeassistant.exceptions"].HomeAssistantError):
+            asyncio.run(entity.async_install(None,False))
+        async def not_available():return None
+        entity.client.latest=not_available
+        asyncio.run(entity.async_update())
+        self.assertEqual(entity._attr_latest_version,"v1.3.4")
+        self.assertIsNone(entity._attr_release_url)
+
     def test_client_read_all_three_endpoints(self):
         client,session=self.client_for(
             info=fixture("info"),devices=fixture("devices"),
@@ -484,9 +607,9 @@ class Task3(unittest.TestCase):
     def test_lifecycle_and_retryable_startup(self):
         class ConfigEntries:
             async def async_forward_entry_setups(self, entry, platforms):
-                assert platforms == ["sensor"]
+                assert platforms == ["sensor", "update"]
             async def async_unload_platforms(self, entry, platforms):
-                assert platforms == ["sensor"]
+                assert platforms == ["sensor", "update"]
                 return True
         class Hass:
             def __init__(self):

@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-07): Roadmap-Aufgaben 1–6 softwareseitig abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1–6 softwareseitig abgeschlossen; 7/8 mit HA-Discovery und gesperrter Update-Entity vorbereitet; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -52,9 +52,11 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 **Zwischenstand 2026-12-07:** HA-Zeroconf-Config-Flow und Bestaetigungsdialog implementiert und offline getestet (53/53). Firmwareseitige mDNS-Advertise-Implementierung und echter Multicast-Test **offen**. Details: ../docs/g22-ha-zeroconf-discovery.md.
 
 ### 8. GitHub Releases und signiertes Firmwareupdate integrieren
-- [ ] Die bestehende hostseitige GitHub-Releasepruefung (`../tools/github_release_update.py`) fuer HA als Update-Entitaet/Update-Service weiterentwickeln: stabile Releases, Versionsvergleich, Release Notes und signiertes OTA-Artefakt.
+- [x] Die bestehende hostseitige GitHub-Releasepruefung (`../tools/github_release_update.py`) fuer HA als Update-Entitaet/Update-Service weiterentwickeln: stabile Releases, Versionsvergleich, Release Notes und signiertes OTA-Artefakt.
 - [ ] Update ausschliesslich nach ausdruecklicher Freigabe und mit Firmware-eigener RSA-Verifikation ueber `POST /api/v1/ota`; nach Neustart `GET /api/v1/info` kontrollieren.
 - **Abnahme:** Mocks fuer kein Release, neues Release, falsches Board, defekte Signatur, Downgrade, abgebrochenen Transfer und unerwartete Firmwareversion; **kein** reales Update ohne gesonderte Hardwarefreigabe. **Hardware noetig:** Fuer Mocks Nein; echtes OTA Ja.
+
+**Zwischenstand 2026-12-07:** GitHub-Release-Erkennung, HA-Update-Entity (read-only), SHA256/Download-Host-Validierung und signierter OTA-Transportcode umgesetzt. Installationsfunktion ist absichtlich per `ALLOW_FIRMWARE_INSTALL = False` gesperrt: RP2040-Bad-Image-Recovery und Power-Cut-Tests offen; noch kein stabiles GitHub Release. **Daher bleibt der zweite Punkt bis zur realen Hardwarefreigabe offen.** 58/58 Offline-Tests bestanden. Details: ../docs/g23-ha-github-release-update-entity.md.
 
 ### 9. Integration auf vorhandenem Home Assistant kontrolliert testen
 - [ ] Im **privaten** Projekt `C:\ASH\Workspace\Projects\homeassistant` vor jeder Aktion den dort dokumentierten Preflight (Ping + authentifizierte API) und Git-/Checkpoint-Status pruefen.

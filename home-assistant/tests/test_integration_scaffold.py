@@ -211,9 +211,9 @@ class MockedFlow(unittest.TestCase):
     def test_lifecycle(self):
         class ConfigEntries:
             async def async_forward_entry_setups(self, entry, platforms):
-                assert platforms == ["sensor"]
+                assert platforms == ["sensor", "update"]
             async def async_unload_platforms(self, entry, platforms):
-                assert platforms == ["sensor"]
+                assert platforms == ["sensor", "update"]
                 return True
         class Hass:
             def __init__(self):
