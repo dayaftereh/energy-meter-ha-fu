@@ -71,11 +71,18 @@ def stubs():
             try:
                 self.data=await self._async_update_data()
                 self.last_update_success=True
+                for callback in list(getattr(self,"listeners",[])):callback()
             except UpdateFailed:
                 self.last_update_success=False
                 raise
         async def async_config_entry_first_refresh(self):
             await self.async_refresh()
+        def async_add_listener(self, callback):
+            if not hasattr(self,"listeners"):self.listeners=[]
+            self.listeners.append(callback)
+            def remove():
+                if callback in self.listeners:self.listeners.remove(callback)
+            return remove
     updates.UpdateFailed=UpdateFailed
     updates.DataUpdateCoordinator=DataUpdateCoordinator
     aiohttp=types.ModuleType("aiohttp")
@@ -101,6 +108,14 @@ def stubs():
     components_mod=types.ModuleType("homeassistant.components")
     entity_mod=types.ModuleType("homeassistant.helpers.entity")
     entity_mod.DeviceInfo=lambda **kwargs:kwargs
+    device_registry=types.ModuleType("homeassistant.helpers.device_registry")
+    class Registry:
+        def __init__(self):self.created=[]
+        def async_get_or_create(self,**kwargs):
+            self.created.append(kwargs)
+            return kwargs
+    shared_registry=Registry()
+    device_registry.async_get=lambda hass:shared_registry
     class CoordinatorEntity:
         def __class_getitem__(cls,value):return cls
         def __init__(self,coordinator):self.coordinator=coordinator
@@ -111,6 +126,7 @@ def stubs():
         "homeassistant.components":components_mod,
         "homeassistant.components.sensor":sensor_mod,
         "homeassistant.helpers.entity":entity_mod,
+        "homeassistant.helpers.device_registry":device_registry,
         "homeassistant":ha,"homeassistant.config_entries":config_entries,
         "homeassistant.core":core,"homeassistant.exceptions":exceptions,
         "homeassistant.helpers":helpers,
@@ -156,15 +172,21 @@ class Task3(unittest.TestCase):
         asyncio.run(coord.async_refresh())
         class Hass:
             data={"energy_meter_ha_fu":{"test":coord}}
+            def async_create_task(self,coro,*args):
+                return asyncio.create_task(coro)
         class Entry:
             entry_id="test"
             data={"mac":"02:40:07:34:43:33"}
+            def async_on_unload(self,unsubscribe):self.unsubscribe=unsubscribe
         entities=[]
         async def go():
             await self.sensor.async_setup_entry(Hass(),Entry(),entities.extend)
         asyncio.run(go())
         self.assertEqual(len(entities),36)
         self.assertEqual(len({entity._attr_unique_id for entity in entities}),36)
+        self.assertGreaterEqual(len(self.sensor.dr.async_get(Hass()).created),1)
+        self.assertEqual(self.sensor.dr.async_get(Hass()).created[-1]["identifiers"],
+                         {("energy_meter_ha_fu","02:40:07:34:43:33")})
         selected=next(e for e in entities if e._device_id=="m1" and e._field_name=="energy_import_kwh")
         self.assertEqual(selected.entity_description.native_unit_of_measurement,"kWh")
         self.assertEqual(selected.entity_description.state_class,"total_increasing")
@@ -177,6 +199,84 @@ class Task3(unittest.TestCase):
                          {("energy_meter_ha_fu","02:40:07:34:43:33_m1")})
         self.assertEqual(selected._attr_device_info["via_device"],
                          ("energy_meter_ha_fu","02:40:07:34:43:33"))
+
+    def test_dynamic_add_remove_and_reconfigure(self):
+        client,_=self.client_for(info=fixture("info"),devices=fixture("devices"),
+                                 measurements=fixture("measurements"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="dynamic")
+        removed=[]
+        class Hass:
+            data={"energy_meter_ha_fu":{"dynamic":coord}}
+            def async_create_task(self,coro,*args):return asyncio.create_task(coro)
+        class Entry:
+            entry_id="dynamic"
+            data={"mac":"02:40:07:34:43:33"}
+            def async_on_unload(self,unsubscribe):self.unsubscribe=unsubscribe
+        created=[]
+        async def go():
+            await coord.async_refresh()
+            await self.sensor.async_setup_entry(Hass(),Entry(),created.extend)
+            self.assertEqual(len(created),36)
+            # Add fifth slot, equivalent to a newly configured Modbus meter.
+            new_device=dict(coord.devices["m1"],device_id="m5",slot=5,
+                            slave_id=5,name="New WS100")
+            coord.devices["m5"]=new_device
+            coord.data["devices"].append(dict(coord.data["devices"][0],
+                                                 device_id="m5",slave_id=5))
+            for listener in coord.listeners:listener()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            self.assertEqual(len(created),45)
+            self.assertEqual(len({e._attr_unique_id for e in created}),45)
+            # A removed slot yields no active values, even if an old cache remains.
+            del coord.devices["m5"]
+            for listener in coord.listeners:listener()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            new_entity=next(e for e in created if e._device_id=="m5")
+            self.assertIsNone(new_entity.native_value)
+            self.assertFalse(new_entity.available)
+            # A configured slot changing slave address keeps the unique IDs.
+            coord.devices["m1"]=dict(coord.devices["m1"],slave_id=12)
+            coord.data["devices"][0]["slave_id"]=12
+            for listener in coord.listeners:listener()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            first=next(e for e in created if e._device_id=="m1")
+            self.assertEqual(first._slave_id,12)
+        asyncio.run(go())
+
+    def test_scale_to_32_slaves_and_stable_identifiers(self):
+        client,_=self.client_for(info=fixture("info"),devices=fixture("devices"),
+                                 measurements=fixture("measurements"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="scale")
+        asyncio.run(coord.async_refresh())
+        coord.devices.clear()
+        measurements=[]
+        for slot in range(1,33):
+            base=dict(fixture("devices")["devices"][0])
+            base.update(device_id=f"m{slot}",slot=slot,slave_id=slot,
+                        name=f"WS100 meter {slot}")
+            coord.devices[base["device_id"]]=base
+            fields=fixture("measurements")["devices"][0]["fields"]
+            measurements.append({"device_id":base["device_id"],
+                                 "slave_id":slot,"fields":fields})
+        coord.data={"devices":measurements}
+        manager=self.sensor.MeterSensorRegistry(coord,"02:40:07:34:43:33",lambda entities:all_entities.extend(entities))
+        all_entities=[]
+        async def go():
+            await manager.async_reconcile()
+            self.assertEqual(len(all_entities),288)
+            self.assertEqual(len({entity._attr_unique_id for entity in all_entities}),288)
+            original=all_entities[0]._attr_unique_id
+            coord.devices["m1"]["name"]="Renamed meter"
+            await manager.async_reconcile()
+            self.assertEqual(len(all_entities),288)
+            self.assertEqual(all_entities[0]._attr_unique_id,original)
+            coord.devices["m1"]["enabled"]=False
+            await manager.async_reconcile()
+            self.assertEqual(len(manager._active),279)
+        asyncio.run(go())
 
     def test_candidate_energy_not_in_statistics_by_default(self):
         meta=self.sensor.SENSOR_FIELDS

@@ -1,12 +1,12 @@
 """Home Assistant sensor entities for validated RP2040 cached meter readings.
 
 A coordinator owns all network I/O; entity getters only read memory.
-The current platform creates entities at setup. Live addition/removal of slots
-requires the registry reconciliation planned in roadmap task 5.
+Inventory additions and removals are reconciled on coordinator updates.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from homeassistant.components.sensor import (
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_MAC, DOMAIN
@@ -90,6 +91,8 @@ class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity)
         super().__init__(coordinator)
         slot = device["slot"]
         self._device_id = device["device_id"]
+        self._slave_id = device["slave_id"]
+        self._driver_type = device["driver_type"]
         self._field_name = field
         self.entity_description = _description(field)
         self._attr_unique_id = f"{DOMAIN}_{gateway_mac.replace(':', '')}_m{slot}_{field}"
@@ -104,6 +107,13 @@ class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity)
     @property
     def native_value(self) -> float | None:
         """A missing/stale value is unavailable, not zero."""
+        current = self.coordinator.devices.get(self._device_id)
+        if current is None or not current.get("enabled", False):
+            return None
+        # Slot reconfiguration can replace a different slave/driver. A stale
+        # measurement from the previous identity must not be used as new data.
+        if current.get("slave_id") != self._slave_id or current.get("driver_type") != self._driver_type:
+            return None
         value = self.coordinator.reading(self._device_id, self._field_name)
         # A cumulative energy counter cannot be negative. An invalid signed
         # register/overflow is unavailable, not a negative HA energy total.
@@ -121,34 +131,116 @@ class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity)
         return super().available and self.native_value is not None
 
 
+class MeterSensorRegistry:
+    """Reconcile active sensor entities against the inventory and snapshot.
+
+    Preserve entity-registry IDs and user customizations on removal. Removing
+    a transient entity object (async_remove) is NOT destructive registry deletion.
+    """
+
+    def __init__(
+        self,
+        coordinator: EnergyMeterCoordinator,
+        gateway_mac: str,
+        async_add_entities,
+    ) -> None:
+        self.coordinator = coordinator
+        self.gateway_mac = gateway_mac
+        self._async_add_entities = async_add_entities
+        self._active: dict[str, EnergyMeterSensor] = {}
+        self._lock = asyncio.Lock()
+
+    @staticmethod
+    def _identity(device: dict[str, Any], field: str) -> str:
+        # Keep the registry stable across configuration/label changes.
+        return f"{device['device_id']}_{field}"
+
+    def _desired(self) -> dict[str, tuple[dict[str, Any], str]]:
+        wanted: dict[str, tuple[dict[str, Any], str]] = {}
+        snapshot = {
+            item["device_id"]: item
+            for item in (self.coordinator.data or {}).get("devices", [])
+        }
+        for device_id, device in self.coordinator.devices.items():
+            if not device.get("enabled", False):
+                continue
+            sample = snapshot.get(device_id, {})
+            # Never mislabel readings buffered for another Modbus slave.
+            if sample.get("slave_id") != device["slave_id"]:
+                continue
+            provisional = device["driver_type"] == "dac1100_v2_candidate"
+            for field in sample.get("fields", {}):
+                if (
+                    field in SENSOR_FIELDS
+                    and (SENSOR_FIELDS[field]["verification"] == "provisional")
+                    == provisional
+                ):
+                    wanted[self._identity(device, field)] = (device, field)
+        return wanted
+
+    async def async_reconcile(self) -> None:
+        """Add/remove entities without restarting HA or touching config entries."""
+        if not self.coordinator.last_update_success:
+            return
+        async with self._lock:
+            wanted = self._desired()
+            removed = sorted(set(self._active) - set(wanted))
+            for key in removed:
+                entity = self._active.pop(key)
+                if getattr(entity, "hass", None) is not None:
+                    await entity.async_remove()
+            new_entities: list[EnergyMeterSensor] = []
+            for key, (device, field) in wanted.items():
+                current = self._active.get(key)
+                if current is not None:
+                    # Slot identity may be reconfigured; update metadata
+                    # without emitting a duplicate entity with the same ID.
+                    current._slave_id = device["slave_id"]
+                    current._driver_type = device["driver_type"]
+                    current._attr_device_info = DeviceInfo(
+                        identifiers={(DOMAIN, f"{self.gateway_mac}_m{device['slot']}")},
+                        name=device["name"],
+                        manufacturer="Energy Meter HA-FU",
+                        model=device["driver_type"],
+                        via_device=(DOMAIN, self.gateway_mac),
+                    )
+                    continue
+                new = EnergyMeterSensor(self.coordinator, self.gateway_mac, device, field)
+                self._active[key] = new
+                new_entities.append(new)
+            if new_entities:
+                self._async_add_entities(new_entities)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities,
 ) -> None:
-    """Register initial sensors after the coordinator first refresh.
-
-    Dynamic adding/removing meter slots is implemented in roadmap task 5.
-    """
+    """Register gateway and reconcile up to 32 slaves on each refresh."""
     coordinator: EnergyMeterCoordinator = hass.data[DOMAIN][entry.entry_id]
     gateway_mac = entry.data[CONF_MAC].lower()
-    entities: list[EnergyMeterSensor] = []
-    for device_id, device in coordinator.devices.items():
-        if not device["enabled"]:
-            continue
-        fields = (
-            next(
-                (
-                    item["fields"]
-                    for item in coordinator.data.get("devices", [])
-                    if item["device_id"] == device_id
-                ),
-                {},
-            )
-            if coordinator.data else {}
+
+    # Every child meter points at this explicit parent gateway device.
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, gateway_mac)},
+        manufacturer="Energy Meter HA-FU",
+        model="RP2040 / W5500 Modbus RTU gateway",
+        name="Energy Meter Gateway",
+        sw_version=coordinator.info.get("firmware"),
+    )
+
+    manager = MeterSensorRegistry(coordinator, gateway_mac, async_add_entities)
+    await manager.async_reconcile()
+
+    # A coordinator listener runs on the HA event loop; do not spawn threads.
+    # HA automatically cleans up the unsubscribe callback on entry unload.
+    def on_update() -> None:
+        hass.async_create_task(
+            manager.async_reconcile(),
+            f"{DOMAIN}_reconcile_{entry.entry_id}",
         )
-        for field in fields:
-            if field not in SENSOR_FIELDS:
-                continue
-            entities.append(EnergyMeterSensor(coordinator, gateway_mac, device, field))
-    async_add_entities(entities)
+
+    entry.async_on_unload(coordinator.async_add_listener(on_update))

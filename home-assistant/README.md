@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-07): Roadmap-Aufgaben 1–4 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1–5 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -35,9 +35,9 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** PASS. Native Sensor-Entities mit 18 Einheiten-/Klassen-Mappings, 36 initialen Sensoren fuer vier Testgeraete, korrekter Offline/Stale-Availability, DAC-Kandidaten standardmaessig deaktiviert, negative Energiezaehler und nichtendliche Werte blockiert. 47/47 Offline-Tests bestanden. Siehe ../docs/g19-ha-sensors-units-statistics.md. **Hardware noetig:** Nein.
 
 ### 5. Dynamische Geraeteverwaltung fuer 1 bis 32 Modbus-Zaehlerslots
-- [ ] Ein Gateway als Hauptgeraet und jeden aktiven Slave als eigenes HA-Geraet mit dauerhaft stabilen `unique_id`-Werten (Gateway-UID + Slot/Slave + Feld) abbilden.
-- [ ] Hinzufuegen, Entfernen, Umbenennen, zeitweise Offline-Zustaende und wechselnde DHCP-Adresse testen. Dabei verwaiste Entities vermeiden und bestehende Nutzeranpassungen erhalten.
-- **Abnahme:** Mocktests mit 0/1/4/32 Slaves und dynamischen Konfigurationsaenderungen bestanden. **Hardware noetig:** Nein.
+- [x] Ein Gateway als Hauptgeraet und jeden aktiven Slave als eigenes HA-Geraet mit dauerhaft stabilen `unique_id`-Werten (Gateway-UID + Slot/Slave + Feld) abbilden.
+- [x] Hinzufuegen, Entfernen, Umbenennen, zeitweise Offline-Zustaende und wechselnde DHCP-Adresse testen. Dabei verwaiste Entities vermeiden und bestehende Nutzeranpassungen erhalten.
+- **Abnahme:** PASS in Offline-Stubs: 0/1/4/32 Slaves, 288 eindeutige Test-Sensoren bei 32 WS100, dynamisches Anlegen/Deaktivieren/Entfernen, MAC/Slot-basierte IDs, parent Gateway und keine falsche Neuzuordnung alter Slave-Caches. 49/49 Tests bestanden. Echt-HA-Registry-Abnahme folgt in Aufgabe 9; Details ../docs/g20-ha-dynamic-meter-registry.md. **Hardware noetig:** Nein.
 
 ### 6. Bidirektionale Energiezaehler und Energiedashboard pruefen
 - [ ] Kumulierten Bezug und Einspeisung in **getrennten kWh-Entities** abbilden; `total_increasing` nur dort verwenden, wo das Zaehlerverhalten diese Klasse tatsaechlich rechtfertigt.
