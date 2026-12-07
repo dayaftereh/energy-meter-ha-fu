@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <Ethernet.h>
+#include "mdns_advertiser.h"
 #include <EEPROM.h>
 #include <hardware/flash.h>
 #include <hardware/sync.h>
@@ -24,7 +25,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.8-ota";
+static const char* marker="EM-HA-FU-1.3.9-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -83,6 +84,7 @@ static void led_tick(){
   if(led_on!=state){led_on=state;digitalWrite(LED_N,state?LOW:HIGH);}
 }
 static EthernetServer server(TCP_PORT);
+static EnergyMdns mdns;
 static uint8_t frame[256]; static uint16_t frame_len=0; static uint32_t frame_last=0;
 static char line[96]; static size_t line_len=0;
 static uint16_t crc16(const uint8_t* p,size_t n) {
@@ -194,7 +196,7 @@ static void network() {
   }else{
     net_ok=Ethernet.begin(mac,2200,800)==1;
   }
-  if(net_ok){server.begin();Serial.print("NET PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
+  if(net_ok){server.begin();mdns.stop();bool mdns_ok=mdns.begin(mac_text,Ethernet.localIP());Serial.print("MDNS ");Serial.println(mdns_ok?"READY":"UNAVAILABLE");Serial.print("NET PASS IP=");Serial.print(Ethernet.localIP());Serial.print(" TCP_PORT=");Serial.println(TCP_PORT);}
   else Serial.println("NET DHCP NO_LEASE");
 }
 static void rs485_send(const uint8_t* data,size_t n){
@@ -1864,7 +1866,7 @@ void loop(){
     net_apply_at=0;net_ok=false;net_attempted=false;
     phy_consecutive_up=3;network();
   }
-  if(net_ok){if(!net_settings.mode)Ethernet.maintain();http_service();}
+  if(net_ok){if(!net_settings.mode)Ethernet.maintain();mdns.tick(Ethernet.localIP());http_service();}
   if(millis()-last_status>=2000){last_status=millis();status();}
   delay(1);
 }
