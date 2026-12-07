@@ -72,6 +72,10 @@ def install_stub_modules():
     """Expose just enough HA, vol and aiohttp to execute config flow offline."""
     fake_config_entries=types.ModuleType("homeassistant.config_entries")
     class ConfigFlow:
+        def __init__(self):
+            self.context={}
+        def async_abort(self,**kwargs):
+            return {"type":"abort",**kwargs}
         def __init_subclass__(cls, **kwargs):
             cls.DOMAIN=kwargs.pop("domain",None)
             return super().__init_subclass__(**kwargs)
@@ -88,6 +92,13 @@ def install_stub_modules():
     fake_config_entries.ConfigFlow=ConfigFlow
     fake_config_entries.ConfigFlowResult=dict
     fake_config_entries.ConfigEntry=object
+    zeroconf=types.ModuleType("homeassistant.components.zeroconf")
+    class ZeroconfServiceInfo:
+        def __init__(self,host,port=80):
+            self.host=host
+            self.port=port
+    zeroconf.ZeroconfServiceInfo=ZeroconfServiceInfo
+    components=types.ModuleType("homeassistant.components")
     fake_core=types.ModuleType("homeassistant.core")
     fake_core.HomeAssistant=object
     exceptions=types.ModuleType("homeassistant.exceptions")
@@ -111,6 +122,8 @@ def install_stub_modules():
     fake_vol.Schema=lambda schema: schema
     return {
         "homeassistant":ha,"homeassistant.config_entries":fake_config_entries,
+        "homeassistant.components":components,
+        "homeassistant.components.zeroconf":zeroconf,
         "homeassistant.core":fake_core,"homeassistant.exceptions":exceptions,
         "homeassistant.helpers":fake_helpers,
         "homeassistant.helpers.update_coordinator":updates,
@@ -164,6 +177,33 @@ class MockedFlow(unittest.TestCase):
         with patch.object(flow,"_fetch_json",side_effect=fetch):
             result=asyncio.run(flow.async_step_user({"host":"192.168.5.200"}))
         self.assertEqual(result["errors"]["base"],"invalid_device")
+    def test_zeroconf_confirmation_and_host_from_discovery(self):
+        flow=self.module.EnergyMeterConfigFlow()
+        flow.hass=object()
+        async def fetch(session,url):
+            return NETWORK if url.endswith("/network") else INFO
+        discovery=self.module.ZeroconfServiceInfo("192.0.2.10",80)
+        with patch.object(flow,"_fetch_json",side_effect=fetch):
+            form=asyncio.run(flow.async_step_zeroconf(discovery))
+        self.assertEqual(form["type"],"form")
+        self.assertEqual(form["step_id"],"zeroconf_confirm")
+        self.assertEqual(flow.unique_id,NETWORK["mac"])
+        result=asyncio.run(flow.async_step_zeroconf_confirm({}))
+        self.assertEqual(result["type"],"create_entry")
+        self.assertEqual(result["data"]["host"],"http://192.0.2.10")
+        self.assertEqual(result["data"]["mac"],NETWORK["mac"])
+
+    def test_zeroconf_reject_wrong_device(self):
+        flow=self.module.EnergyMeterConfigFlow()
+        flow.hass=object()
+        async def fetch(session,url):
+            return NETWORK if url.endswith("/network") else dict(INFO,api_version=66)
+        with patch.object(flow,"_fetch_json",side_effect=fetch):
+            result=asyncio.run(flow.async_step_zeroconf(
+                self.module.ZeroconfServiceInfo("192.0.2.10",80)))
+        self.assertEqual(result["type"],"abort")
+        self.assertEqual(result["reason"],"cannot_connect")
+
     def test_invalid_host(self):
         flow=self.module.EnergyMeterConfigFlow()
         result=asyncio.run(flow.async_step_user({"host":"https://evil.example/"}))

@@ -11,6 +11,10 @@
         "data_description": {
           "host": "Lokaler HTTP-Endpunkt, z. B. energy-meter.local oder 192.168.1.50."
         }
+      },
+      "zeroconf_confirm": {
+        "title": "Energy Meter gefunden",
+        "description": "Das gefundene Gateway {name} einrichten?"
       }
     },
     "error": {
@@ -19,7 +23,8 @@
       "invalid_host": "Gültigen Hostnamen oder eine IP-Adresse eingeben"
     },
     "abort": {
-      "already_configured": "Dieser Energy Meter wurde bereits eingerichtet"
+      "already_configured": "Dieser Energy Meter wurde bereits eingerichtet",
+      "cannot_connect": "Das gefundene Gateway konnte nicht verifiziert werden"
     }
   }
 }

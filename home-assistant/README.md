@@ -45,9 +45,11 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** Software-Gate PASS: WS100 Bezug/Einspeisung in getrennten kWh-Entities, negative Wirkleistung bleibt unabhaengiger Momentanwert, Offline/Unknown erfindet keine kWh. DAC-Kandidaten bleiben standardmaessig deaktiviert und ohne freigegebene Energiestatistik. 51/51 Offline-Tests bestanden. **Hardware-Freigabe DAC1100-V2-Richtungsregister steht separat aus und wird bewusst nicht behauptet.** Details: ../docs/g21-ha-bidirectional-energy-policy.md. **Hardware noetig:** Fuer diese Softwarepruefung Nein; DAC-Freigabe spaeter Ja.
 
 ### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
-- [ ] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
+- [x] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
 - [ ] Auf RP2040-Seite mDNS/Zeroconf-Serviceankuen­digung als **separate Firmwareaufgabe** spezifizieren, danach implementieren und mit Ethernet testen. DHCP-Reservierung optional, keine feste IP voraussetzen.
 - **Abnahme:** Simulierte Discovery, manuelle IP-Einrichtung und Adresswechsel funktionieren; echte Multicast-Erkennung spaeter physisch bestaetigen. **Hardware noetig:** Fuer HA-Mocks Nein; fuer echte Discovery Ja.
+
+**Zwischenstand 2026-12-07:** HA-Zeroconf-Config-Flow und Bestaetigungsdialog implementiert und offline getestet (53/53). Firmwareseitige mDNS-Advertise-Implementierung und echter Multicast-Test **offen**. Details: ../docs/g22-ha-zeroconf-discovery.md.
 
 ### 8. GitHub Releases und signiertes Firmwareupdate integrieren
 - [ ] Die bestehende hostseitige GitHub-Releasepruefung (`../tools/github_release_update.py`) fuer HA als Update-Entitaet/Update-Service weiterentwickeln: stabile Releases, Versionsvergleich, Release Notes und signiertes OTA-Artefakt.
