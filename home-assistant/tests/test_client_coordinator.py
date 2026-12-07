@@ -278,6 +278,58 @@ class Task3(unittest.TestCase):
             self.assertEqual(len(manager._active),279)
         asyncio.run(go())
 
+    def test_bidirectional_ws100_energy_as_two_independent_counters(self):
+        client,_=self.client_for(
+            info=fixture("info"),devices=fixture("devices"),
+            measurements=fixture("measurements"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="energy")
+        asyncio.run(coord.async_refresh())
+        device=coord.devices["m1"]
+        imported=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",device,"energy_import_kwh")
+        exported=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",device,"energy_export_kwh")
+        self.assertNotEqual(imported._attr_unique_id,exported._attr_unique_id)
+        self.assertEqual(imported.entity_description.native_unit_of_measurement,"kWh")
+        self.assertEqual(exported.entity_description.native_unit_of_measurement,"kWh")
+        self.assertEqual(imported.entity_description.state_class,"total_increasing")
+        self.assertEqual(exported.entity_description.state_class,"total_increasing")
+        self.assertEqual(imported.native_value,1.25)
+        self.assertEqual(exported.native_value,0.0)
+        # Reversed instantaneous active power must not swap the independent
+        # cumulative import/export registers or invent counter increments.
+        data=coord.data["devices"][0]["fields"]
+        data["active_power_w"]["value"]=-350.0
+        data["energy_import_kwh"]["value"]=10.0
+        data["energy_export_kwh"]["value"]=5.0
+        self.assertEqual(imported.native_value,10.0)
+        self.assertEqual(exported.native_value,5.0)
+        power=self.sensor.EnergyMeterSensor(coord,"02:40:07:34:43:33",device,"active_power_w")
+        self.assertEqual(power.native_value,-350.0)
+        self.assertEqual(power.entity_description.state_class,"measurement")
+        # A meter-reset or reconnect with status unknown must not fill zeros.
+        data["energy_import_kwh"].update(value=None,status="unknown",age_ms=None)
+        self.assertIsNone(imported.native_value)
+        self.assertFalse(imported.available)
+        self.assertEqual(exported.native_value,5.0)
+
+    def test_candidate_energy_direction_never_auto_validated(self):
+        client,_=self.client_for(
+            info=fixture("info"),devices=fixture("devices"),
+            measurements=fixture("measurements"))
+        coord=self.coordinator.EnergyMeterCoordinator(object(),client,entry_id="candidate")
+        asyncio.run(coord.async_refresh())
+        device=coord.devices["m3"]
+        for field in ("energy_import_candidate_kwh","energy_export_candidate_kwh"):
+            candidate=self.sensor.EnergyMeterSensor(
+                coord,"02:40:07:34:43:33",device,field)
+            self.assertFalse(candidate.entity_description.entity_registry_enabled_default)
+            self.assertIsNone(candidate.entity_description.state_class)
+            self.assertEqual(candidate.entity_description.device_class,"energy")
+            self.assertEqual(candidate.entity_description.native_unit_of_measurement,"kWh")
+        for field in ("active_power_candidate_w","current_candidate_a"):
+            candidate=self.sensor.EnergyMeterSensor(
+                coord,"02:40:07:34:43:33",device,field)
+            self.assertFalse(candidate.entity_description.entity_registry_enabled_default)
+
     def test_candidate_energy_not_in_statistics_by_default(self):
         meta=self.sensor.SENSOR_FIELDS
         self.assertEqual(len(meta),18)

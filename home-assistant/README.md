@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-07): Roadmap-Aufgaben 1–5 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1–6 softwareseitig abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow, REST-Coordinator und die erste Sensorplattform mit korrekten Einheiten. Noch keine dynamische Slave-Registry, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -40,9 +40,9 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** PASS in Offline-Stubs: 0/1/4/32 Slaves, 288 eindeutige Test-Sensoren bei 32 WS100, dynamisches Anlegen/Deaktivieren/Entfernen, MAC/Slot-basierte IDs, parent Gateway und keine falsche Neuzuordnung alter Slave-Caches. 49/49 Tests bestanden. Echt-HA-Registry-Abnahme folgt in Aufgabe 9; Details ../docs/g20-ha-dynamic-meter-registry.md. **Hardware noetig:** Nein.
 
 ### 6. Bidirektionale Energiezaehler und Energiedashboard pruefen
-- [ ] Kumulierten Bezug und Einspeisung in **getrennten kWh-Entities** abbilden; `total_increasing` nur dort verwenden, wo das Zaehlerverhalten diese Klasse tatsaechlich rechtfertigt.
-- [ ] `DAC1100 V2`-Kandidatenwerte als **provisional** kennzeichnen und deren Energiedashboard-Freigabe bis zur echten Register-/Richtungsvalidierung unterbinden.
-- **Abnahme:** Kein erfundener Energiezuwachs bei Offline/Neustart; WS100-Profile statistisch konsistent; DAC-Kandidaten nicht als freigegebene Verbrauchs-/Einspeisezaehler angeboten. **Hardware noetig:** Fuer Grundlagen Nein; DAC-Freigabe spaeter Ja.
+- [x] Kumulierten Bezug und Einspeisung in **getrennten kWh-Entities** abbilden; `total_increasing` nur dort verwenden, wo das Zaehlerverhalten diese Klasse tatsaechlich rechtfertigt.
+- [x] `DAC1100 V2`-Kandidatenwerte als **provisional** kennzeichnen und deren Energiedashboard-Freigabe bis zur echten Register-/Richtungsvalidierung unterbinden.
+- **Abnahme:** Software-Gate PASS: WS100 Bezug/Einspeisung in getrennten kWh-Entities, negative Wirkleistung bleibt unabhaengiger Momentanwert, Offline/Unknown erfindet keine kWh. DAC-Kandidaten bleiben standardmaessig deaktiviert und ohne freigegebene Energiestatistik. 51/51 Offline-Tests bestanden. **Hardware-Freigabe DAC1100-V2-Richtungsregister steht separat aus und wird bewusst nicht behauptet.** Details: ../docs/g21-ha-bidirectional-energy-policy.md. **Hardware noetig:** Fuer diese Softwarepruefung Nein; DAC-Freigabe spaeter Ja.
 
 ### 7. Automatische Erkennung vorbereiten (Zeroconf plus manueller Fallback)
 - [ ] HA-Config-Flow fuer Zeroconf-Discovery mit eindeutiger Gateway-Kennung und Duplikatschutz implementieren und simulieren.
