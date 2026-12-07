@@ -14,7 +14,7 @@ VALIDATION=json.loads((ROOT/"firmware/validation/dac1100-v2-direction-validation
 
 class DacDirection(unittest.TestCase):
     def test_firmware_version(self):
-        self.assertIn('EM-HA-FU-1.3.7-ota', SRC)
+        self.assertIn('EM-HA-FU-1.3.8-ota', SRC)
 
     def test_field_order_and_register_map_stable(self):
         block=SRC.split('static constexpr meters::Field dac_candidates[9]={',1)[1].split('};',1)[0]
@@ -43,22 +43,18 @@ class DacDirection(unittest.TestCase):
         self.assertFalse(VALIDATION["firmware_release_gate"]["production_map_verified"])
         self.assertFalse(VALIDATION["home_assistant_gates"]["candidate_energy_total_increasing_enabled"])
 
-    def test_i18n_labels_are_field_specific(self):
-        labels = SRC.split("const labelMap=", 1)[1].split("};", 1)[0]
-        self.assertNotIn("ungeprüft", labels.lower())
-        self.assertNotIn("unverified", labels.lower())
-        self.assertIn("Strombetrag (ohne Richtung)", labels)
-        self.assertIn("Current magnitude (unsigned)", labels)
-        self.assertIn("Wirkleistung (Richtung geprüft)", labels)
-        self.assertIn("Active power (direction verified)", labels)
-        self.assertIn("Energiebezug (Richtung geprüft)", labels)
-        self.assertIn("Energieeinspeisung (Richtung geprüft)", labels)
-        self.assertIn("Blindleistung (vorläufig)", labels)
-        self.assertIn("Scheinleistung (vorläufig)", labels)
-
-    def test_ui_warning_is_truthful(self):
-        self.assertIn("Richtung geprüft; übrige Werte vorläufig",SRC)
-        self.assertNotIn("const provisional=Object.keys(d.fields).some(k=>k.includes('candidate'));",SRC)
+    def test_dac_labels_plain_but_api_verification_preserved(self):
+        labels=SRC.split("const labelMap=",1)[1].split("};",1)[0]
+        self.assertIn("['Strom','Current','A']",labels)
+        self.assertIn("['Wirkleistung','Active power','W']",labels)
+        self.assertIn("['Energiebezug','Energy import','kWh']",labels)
+        self.assertIn("['Energieeinspeisung','Energy export','kWh']",labels)
+        for word in ("vorläufig","provisional","geprüft","verified","ohne Richtung","unsigned"):
+            self.assertNotIn(word,labels)
+        self.assertIn("direction_verified=(i==2 || i==7 || i==8)",SRC)
+        self.assertIn("provisional",SRC)
+        self.assertNotIn("Richtung geprüft; übrige Werte vorläufig",SRC)
+        self.assertNotIn("const provisional=Object.entries(d.fields)",SRC)
 
 if __name__=="__main__":
     unittest.main()
