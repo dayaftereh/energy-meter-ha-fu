@@ -90,6 +90,15 @@ def install_stub_modules():
     fake_config_entries.ConfigEntry=object
     fake_core=types.ModuleType("homeassistant.core")
     fake_core.HomeAssistant=object
+    exceptions=types.ModuleType("homeassistant.exceptions")
+    exceptions.ConfigEntryNotReady=type("ConfigEntryNotReady",(Exception,),{})
+    updates=types.ModuleType("homeassistant.helpers.update_coordinator")
+    class UpdateFailed(Exception):pass
+    class DataUpdateCoordinator:
+        def __class_getitem__(cls, value):return cls
+        def __init__(self,*args,**kwargs):pass
+    updates.UpdateFailed=UpdateFailed
+    updates.DataUpdateCoordinator=DataUpdateCoordinator
     ha=types.ModuleType("homeassistant")
     ha.config_entries=fake_config_entries
     fake_helpers=types.ModuleType("homeassistant.helpers")
@@ -102,7 +111,9 @@ def install_stub_modules():
     fake_vol.Schema=lambda schema: schema
     return {
         "homeassistant":ha,"homeassistant.config_entries":fake_config_entries,
-        "homeassistant.core":fake_core,"homeassistant.helpers":fake_helpers,
+        "homeassistant.core":fake_core,"homeassistant.exceptions":exceptions,
+        "homeassistant.helpers":fake_helpers,
+        "homeassistant.helpers.update_coordinator":updates,
         "homeassistant.helpers.aiohttp_client":fake_aiohttp_client,
         "aiohttp":fake_aiohttp,"voluptuous":fake_vol,
     }
@@ -163,10 +174,14 @@ class MockedFlow(unittest.TestCase):
         class Entry:
             entry_id="test"
             data={"host":"http://192.0.2.10","mac":NETWORK["mac"]}
+        class FakeCoordinator:
+            def __init__(self,*args,**kwargs):pass
+            async def async_config_entry_first_refresh(self):pass
         async def run():
             h=Hass()
             self.assertTrue(await self.integration.async_setup(h,{}))
-            self.assertTrue(await self.integration.async_setup_entry(h,Entry()))
+            with patch.object(self.integration,"EnergyMeterCoordinator",FakeCoordinator):
+                self.assertTrue(await self.integration.async_setup_entry(h,Entry()))
             self.assertIn("test",h.data["energy_meter_ha_fu"])
             self.assertTrue(await self.integration.async_unload_entry(h,Entry()))
             self.assertNotIn("energy_meter_ha_fu",h.data)

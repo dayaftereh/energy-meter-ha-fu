@@ -1,34 +1,43 @@
 """Native Home Assistant custom integration for Energy Meter HA-FU.
 
-Roadmap task 2: setup/unload lifecycle only. REST coordinator, sensor platform,
-Zeroconf service advertisement and OTA entity belong to later tasks.
+Task 3: one central REST coordinator per gateway. Sensor entities are added
+in task 4; real Home Assistant deployment is reserved for task 9.
 """
 
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
+from .client import EnergyMeterClient
+from .const import CONF_HOST, CONF_MAC, DOMAIN
+from .coordinator import EnergyMeterCoordinator
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Initialize integration domain without touching other installations."""
+    """Initialize integration storage."""
     hass.data.setdefault(DOMAIN, {})
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Stage an entry. Sensor forwarding is enabled in a later milestone."""
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
-        "host": entry.data["host"],
-        "mac": entry.data["mac"],
-    }
+    """Create the shared gateway poller and read an initial valid snapshot."""
+    client = EnergyMeterClient(async_get_clientsession(hass), entry.data[CONF_HOST])
+    coordinator = EnergyMeterCoordinator(hass, client, entry_id=entry.entry_id)
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except Exception as exc:
+        # Keep setup retryable when the gateway is temporarily offline. The
+        # unhandled exception is mapped by HA core as a retryable setup error.
+        raise ConfigEntryNotReady(f"Energy Meter gateway unavailable: {exc}") from exc
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Release cached entry data, with no background tasks to leak."""
+    """Drop coordinator reference; HA disposes its refresh timer on removal."""
     entries = hass.data.get(DOMAIN)
     if entries is not None:
         entries.pop(entry.entry_id, None)

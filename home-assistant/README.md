@@ -1,6 +1,6 @@
 # Energy Meter HA-FU - Home Assistant Integration
 
-**Status (2026-12-07): Roadmap-Aufgaben 1 und 2 abgeschlossen; native Integration v0.1.0 als testbares Grundgeruest im Root-custom_components-Verzeichnis. Noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
+**Status (2026-12-07): Roadmap-Aufgaben 1–3 abgeschlossen; native Integration v0.1.0 besitzt manuellen Config-Flow und asynchronen REST-Coordinator. Noch keine Sensor-Entities, noch nicht auf Home Assistant installiert und noch kein Energy Meter im Home-Assistant-Netzwerk.**
 
 Die Integration wird im **oeffentlichen Produktrepository** entwickelt. Die private Home-Assistant-Konfiguration bleibt im separaten, lokalen Home-Assistant-Repository. Produktcode und private Zugangsdaten duerfen nicht vermischt werden.
 
@@ -25,9 +25,9 @@ Die Aufgaben bilden den vereinbarten Pfad. Jede Aufgabe bekommt beim Abarbeiten 
 - **Abnahme:** PASS in Offline-Stubs: HACS-Root-Struktur, Manifest, manuelle MAC-basierte Einrichtung, Uebersetzungen, Setup/Unload und 29/29 Offline-Tests. Der echte HA-Core-2026.11.3-Laufzeittest bleibt Aufgabe 9; Brands-Listing ist noch offen. Siehe ../docs/g17-ha-native-integration-scaffold.md. **Hardware noetig:** Nein.
 
 ### 3. REST-Client und DataUpdateCoordinator entwickeln
-- [ ] Asynchronen HTTP-Client mit Timeouts, Retry-/Backoff-Strategie, Verfuegbarkeitsstatus und klarer Trennung von Gateway und Zaehlerslots implementieren.
-- [ ] Die RAM-gecacheten Messwerte regelmaessig abfragen, **ohne** bei jedem Sensorabruf neue Modbus-RTU-Transaktionen auszulosen. Die Firmware nutzt nominell ~10 s Modbus-Polling; HA-Intervall abgleichen.
-- **Abnahme:** Tests fuer Erfolg, Timeouts, Offline, HTTP-Fehler, langsame Antwort und Wiederverbindung bestanden. **Hardware noetig:** Nein.
+- [x] Asynchronen HTTP-Client mit Timeouts, Retry-/Backoff-Strategie, Verfuegbarkeitsstatus und klarer Trennung von Gateway und Zaehlerslots implementieren.
+- [x] Die RAM-gecacheten Messwerte regelmaessig abfragen, **ohne** bei jedem Sensorabruf neue Modbus-RTU-Transaktionen auszulosen. Die Firmware nutzt nominell ~10 s Modbus-Polling; HA-Intervall abgleichen.
+- **Abnahme:** PASS. Gemeinsamer Coordinator, 15s Messwertabruf, Inventar-Refresh alle vier Poll-Zyklen, Backoff 15/30/60/120 s, Wiederverbindung, keine falschen Nullwerte. 41/41 Offline-HA-Tests bestanden. Siehe ../docs/g18-ha-rest-coordinator.md. **Hardware noetig:** Nein.
 
 ### 4. Sensoren und exakte physikalische Einheiten abbilden
 - [ ] `measurement_schema.json` als verbindlichen Feldkatalog integrieren: V, A, W, VA, var, Hz, dimensionsloser Leistungsfaktor, kWh; passende `device_class` und `state_class`.
