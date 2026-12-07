@@ -24,7 +24,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.6-ota";
+static const char* marker="EM-HA-FU-1.3.7-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -1105,6 +1105,20 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 <p id="net-message" aria-live="polite"></p>
 <p class="warn" data-i18n="netwarning">Achtung: Eine geänderte feste IP kann die aktuelle Webseite unterbrechen. Verwende dann die neue IP-Adresse. Prüfe IP-Konflikte vorher am Router/Switch. Im Notfall ist über USB „net dhcp reset“ möglich.</p>
 </div>
+<div class="card" id="firmware-card">
+<h2 data-i18n="fwheading">Firmware aktualisieren</h2>
+<p class="hint" data-i18n="fwdescription">Installierte Version ansehen, GitHub Releases prüfen und ein signiertes OTA-Paket hochladen.</p>
+<p><strong data-i18n="fwinstalled">Installierte Firmware:</strong> <code id="fw-installed">…</code></p>
+<p><strong data-i18n="fwrelease">Neuester GitHub Release:</strong> <code id="fw-release">…</code>
+<a id="fw-release-link" target="_blank" rel="noopener noreferrer" href="https://github.com/dayaftereh/energy-meter-ha-fu/releases" data-i18n="fwreleases">Releases öffnen</a></p>
+<p><strong data-i18n="fwstate">OTA-Status:</strong> <span id="fw-state">…</span></p>
+<div class="buttons"><button id="fw-check" type="button" class="secondary" data-i18n="fwcheck">Nach Updates suchen</button></div>
+<p class="hint" data-i18n="fwsafety">Nur signierte .ota-Dateien. USB-Recovery muss verfügbar sein: Ein fehlerhaftes, gültig signiertes Update ist nicht automatisch rücksetzbar. Nicht während des Updates ausschalten.</p>
+<label><span data-i18n="fwfile">Signiertes OTA-Paket (.ota)</span>
+<input id="fw-file" type="file" accept=".ota,application/octet-stream"></label>
+<div class="buttons"><button id="fw-upload" type="button" disabled data-i18n="fwupload">Firmware installieren</button></div>
+<p id="fw-message" role="status" aria-live="polite"></p>
+</div>
 </section>
 <section id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
 <div class="card"><h2 data-i18n="apidocs">REST-API Dokumentation</h2><p data-i18n="apiinfo">Die Dokumentation wird direkt vom RP2040 ausgeliefert. Sie ist für Menschen und KI-Agenten als Markdown abrufbar.</p>
@@ -1137,12 +1151,17 @@ en:{subtitle:'Live local energy monitoring',language:'Language',meters:'Measurem
 Object.assign(tr.de,{netheading:'Netzwerkeinstellungen',netinfo:'DHCP oder feste IPv4-Adresse. Die MAC-Adresse bleibt unverändert. Änderungen werden im A/B-Flash gespeichert und dann angewandt.',netmode:'IP-Zuweisung',static:'Feste IP',netip:'IPv4-Adresse',netmask:'Subnetzmaske',netgw:'Gateway',netmac:'MAC-Adresse:',netcurrent:'Aktuelle IP:',netsave:'Netzwerk übernehmen',netrefresh:'Werte neu laden',netwarning:'Achtung: Eine feste IP kann die Verbindung unterbrechen. Verwende danach die neue Adresse und prüfe vorher IP-Konflikte. Notfall-Wiederherstellung via USB: net dhcp reset.',netsaved:'Netzwerk gespeichert. Neue Adresse: {url} – bitte diese Adresse öffnen.',netunchanged:'Netzwerkeinstellungen unverändert.',neterror:'Netzwerkänderung fehlgeschlagen: {reason}',netled:'LED: {state}'});
 Object.assign(tr.en,{netheading:'Network settings',netinfo:'DHCP or static IPv4. MAC address is immutable. Settings are saved in dual-bank flash before Ethernet is reconfigured.',netmode:'IP assignment',static:'Static IP',netip:'IPv4 address',netmask:'Subnet mask',netgw:'Gateway',netmac:'MAC address:',netcurrent:'Current IP:',netsave:'Apply network settings',netrefresh:'Reload values',netwarning:'Warning: A static IP may disconnect this browser. Open the new address afterwards and check for IP conflicts first. Emergency recovery via USB: net dhcp reset.',netsaved:'Network settings saved. New address: {url} – open this address.',netunchanged:'Network settings unchanged.',neterror:'Network change failed: {reason}',netled:'LED: {state}'});
 const labelMap={voltage_v:['Spannung','Voltage','V'],current_a:['Strom','Current','A'],active_power_w:['Wirkleistung','Active power','W'],apparent_power_va:['Scheinleistung','Apparent power','VA'],reactive_power_var:['Blindleistung','Reactive power','var'],frequency_hz:['Netzfrequenz','Frequency','Hz'],power_factor:['Leistungsfaktor','Power factor',''],energy_import_kwh:['Energiebezug','Energy import','kWh'],energy_export_kwh:['Energieeinspeisung','Energy export','kWh'],voltage_candidate_v:['Spannung (vorläufig)','Voltage (provisional)','V'],current_candidate_a:['Strombetrag (ohne Richtung)','Current magnitude (unsigned)','A'],active_power_candidate_w:['Wirkleistung (Richtung geprüft)','Active power (direction verified)','W'],reactive_power_candidate_var:['Blindleistung (vorläufig)','Reactive power (provisional)','var'],apparent_power_candidate_va:['Scheinleistung (vorläufig)','Apparent power (provisional)','VA'],power_factor_candidate:['Leistungsfaktor (vorläufig)','Power factor (provisional)',''],frequency_candidate_hz:['Netzfrequenz (vorläufig)','Frequency (provisional)','Hz'],energy_import_candidate_kwh:['Energiebezug (Richtung geprüft)','Energy import (direction verified)','kWh'],energy_export_candidate_kwh:['Energieeinspeisung (Richtung geprüft)','Energy export (direction verified)','kWh']};
+const fwTr={
+ de:{fwheading:'Firmware aktualisieren',fwdescription:'Installierte Version prüfen, GitHub Releases abfragen und ein signiertes OTA-Paket hochladen.',fwinstalled:'Installierte Firmware:',fwrelease:'Neuester GitHub Release:',fwreleases:'Releases öffnen',fwstate:'OTA-Status:',fwcheck:'Nach Updates suchen',fwsafety:'Nur signierte .ota-Dateien. USB-Recovery bereithalten: fehlerhafte signierte Firmware ist nicht automatisch rücksetzbar. Stromversorgung beim Update nicht trennen.',fwfile:'Signiertes OTA-Paket (.ota)',fwupload:'Firmware installieren'},
+ en:{fwheading:'Update firmware',fwdescription:'Check installed version, GitHub Releases and upload a signed OTA package.',fwinstalled:'Installed firmware:',fwrelease:'Latest GitHub release:',fwreleases:'Open releases',fwstate:'OTA status:',fwcheck:'Check for updates',fwsafety:'Signed .ota files only. Keep USB recovery available: a validly signed faulty image may not automatically recover. Do not remove power during update.',fwfile:'Signed OTA package (.ota)',fwupload:'Install firmware'}
+};
+Object.assign(tr.de,fwTr.de);Object.assign(tr.en,fwTr.en);
 let lang='de',tab='meters',last=null,configRev=-1,modalResolve=null,working=false;
 const t=(key,values={})=>(tr[lang][key]||key).replace(/\{(\w+)\}/g,(_,k)=>values[k]===undefined?'':String(values[k]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStatus(state,main,sub){$('status').dataset.state=state;$('status-main').textContent=main;$('status-sub').textContent=sub;}
 function translate(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(x=>{if(x.id==='api-md'&&x.dataset.loaded)return;if(x.id==='add-btn'||x.id==='modal-confirm'){x.innerHTML=iconButton(x.id==='add-btn'?'add':'delete',t(x.dataset.i18n));}else x.textContent=t(x.dataset.i18n)});configRev=-1;if(last)render(last);else setStatus('loading',t('connecting'),t('connectingSub'));}
-function switchTab(name){tab=name;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));['meters','settings','api'].forEach(x=>{$('panel-'+x).hidden=x!==name});if(name==='api')fetchDocs();if(name==='settings')loadNetwork();}
+function switchTab(name){tab=name;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));['meters','settings','api'].forEach(x=>{$('panel-'+x).hidden=x!==name});if(name==='api')fetchDocs();if(name==='settings'){loadNetwork();refreshFirmware();}}
 document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>switchTab(x.dataset.tab)));
 $('language').addEventListener('change',e=>{lang=e.target.value;try{localStorage.setItem('em-lang',lang)}catch(_){}translate()});
 try{const saved=localStorage.getItem('em-lang');if(saved==='en')lang='en'}catch(_){}
@@ -1302,6 +1321,98 @@ $('net-save').addEventListener('click',async()=>{
  }catch(e){$('net-message').textContent=t('neterror',{reason:e.message})}
  finally{b.disabled=false}
 });
+
+const FW_REPO='dayaftereh/energy-meter-ha-fu';
+const FW_API='https://api.github.com/repos/'+FW_REPO+'/releases/latest';
+const FW_MAX_BYTES=1966080+256;
+const FW_MIN_BYTES=16384+256;
+let fwInfo=null,fwOta=null,fwRelease=null,fwBusy=false;
+function fwMessage(value){$('fw-message').textContent=value}
+function fwSetInstalled(data){
+  fwInfo=data;
+  $('fw-installed').textContent=(data&&data.firmware)||'—';
+}
+function fwSetOta(data){
+  fwOta=data;
+  $('fw-state').textContent=data?(data.ota_supported?String(data.state||'idle'):'not supported'):'unavailable';
+  fwSelection();
+}
+function fwSelection(){
+  const f=$('fw-file').files[0];
+  const ok=!!f&&f.name.toLowerCase().endsWith('.ota')&&f.size>=FW_MIN_BYTES&&f.size<=FW_MAX_BYTES;
+  $('fw-upload').disabled=fwBusy||!ok||!fwOta||!fwOta.ota_supported||fwOta.mode!=='signed_rsa2048_pkcs1_sha256';
+}
+async function refreshFirmware(){
+  try{
+    const responses=await Promise.all([getJSON('/api/v1/info'),getJSON('/api/v1/ota')]);
+    fwSetInstalled(responses[0]);fwSetOta(responses[1]);
+  }catch(e){fwSetOta(null);fwMessage((lang==='de'?'Gerätedaten nicht verfügbar: ':'Device status unavailable: ')+e.message)}
+}
+const fwSemver=s=>{
+  const m=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(s||'');
+  return m?m.slice(1).map(Number):null;
+};
+function fwIsNewer(latest,installed){
+  const a=fwSemver(latest),b=fwSemver(installed);
+  if(!a||!b)return false;
+  for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}
+  return false;
+}
+async function checkFirmwareRelease(){
+  const btn=$('fw-check');btn.disabled=true;fwMessage('');
+  try{
+    await refreshFirmware();
+    const r=await fetch(FW_API,{cache:'no-store',headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(10000)});
+    if(r.status===404){fwRelease=null;$('fw-release-link').href='https://github.com/'+FW_REPO+'/releases';$('fw-release').textContent=lang==='de'?'Kein stabiler Release':'No stable release';return}
+    if(!r.ok)throw Error('GitHub HTTP '+r.status);
+    const d=await r.json(),tag=String(d.tag_name||'');
+    if(d.draft||d.prerelease||!fwSemver(tag))throw Error('No stable signed firmware release');
+    const assets=(d.assets||[]).filter(a=>new RegExp('^energy-meter-ha-fu-v\\d+\\.\\d+\\.\\d+-ota\\.ota$').test(a.name||''));
+    const matches=assets.filter(a=>a.name==='energy-meter-ha-fu-'+tag+'-ota.ota'&&
+      a.size>=FW_MIN_BYTES&&a.size<=FW_MAX_BYTES&&
+      String(a.browser_download_url||'').startsWith('https://github.com/'+FW_REPO+'/releases/download/'+tag+'/'));
+    if(matches.length!==1)throw Error('No unique signed OTA package available');
+    fwRelease=matches[0];
+    const current=fwInfo&&String(fwInfo.firmware||'').match(/^EM-HA-FU-(\d+\.\d+\.\d+)(?:-ota)?$/);
+    const newer=fwIsNewer(tag,current?current[1]:null);
+    $('fw-release').textContent=tag+(current?(newer?(lang==='de'?' (Update verfügbar)':' (update available)'):(lang==='de'?' (aktuell/älter)':' (current/older)')):'');
+    $('fw-release-link').href=fwRelease.browser_download_url;
+  }catch(e){
+    fwRelease=null;$('fw-release').textContent=lang==='de'?'Prüfung nicht verfügbar':'Check unavailable';
+    fwMessage((lang==='de'?'GitHub-Prüfung fehlgeschlagen: ':'GitHub check failed: ')+e.message+
+      (lang==='de'?' — Releases-Link manuell öffnen.':' — Open releases manually.'));
+    $('fw-release-link').href='https://github.com/'+FW_REPO+'/releases';
+  }finally{btn.disabled=false}
+}
+$('fw-check').addEventListener('click',checkFirmwareRelease);
+$('fw-file').addEventListener('change',fwSelection);
+$('fw-upload').addEventListener('click',async()=>{
+  if(fwBusy)return;
+  const f=$('fw-file').files[0];
+  if(!f||!f.name.toLowerCase().endsWith('.ota')||f.size<FW_MIN_BYTES||f.size>FW_MAX_BYTES){
+    fwMessage(lang==='de'?'Ungültige signierte .ota-Datei.':'Invalid signed .ota file.');return;
+  }
+  if(!fwOta||fwOta.mode!=='signed_rsa2048_pkcs1_sha256'||!fwOta.ota_supported){
+    fwMessage(lang==='de'?'Signiertes OTA auf diesem Gerät nicht verfügbar.':'Signed OTA not available on this device.');return;
+  }
+  const warning=lang==='de'
+    ?'Das Gerät wird nach erfolgreicher Signaturprüfung neu gestartet. Ein fehlerhaftes, signiertes Image kann USB-Recovery erfordern. Ist USB-Recovery verfügbar und möchtest du dieses OTA-Paket wirklich installieren?'
+    :'The device reboots after signature validation. A validly signed bad image may require USB recovery. Is USB recovery available, and do you want to install this OTA?';
+  if(!confirm(warning))return;
+  fwBusy=true;fwSelection();fwMessage(lang==='de'?'Signiertes Paket wird übertragen …':'Uploading signed firmware …');
+  try{
+    const buffer=await f.arrayBuffer();
+    const r=await fetch('/api/v1/ota',{method:'POST',
+      headers:{'Content-Type':'application/octet-stream','X-OTA-Board':'energy-meter-ha-fu/rp2040-w5500'},
+      body:buffer,cache:'no-store'});
+    const result=await r.json();
+    if(!r.ok||result.ok!==true)throw Error(result.error||('HTTP '+r.status));
+    fwMessage(lang==='de'?'Signatur akzeptiert. Neustart läuft; danach die Firmwareversion erneut prüfen.':'Signature accepted. Device restarting; verify installed firmware version afterwards.');
+    setTimeout(refreshFirmware,10000);
+  }catch(e){fwMessage((lang==='de'?'Update nicht installiert: ':'Update not installed: ')+e.message)}
+  finally{fwBusy=false;fwSelection()}
+});
+
 translate();tick();setInterval(tick,10000);
 </script>
 </body></html>)html";

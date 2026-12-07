@@ -14,7 +14,7 @@ VALIDATION=json.loads((ROOT/"firmware/validation/dac1100-v2-direction-validation
 
 class DacDirection(unittest.TestCase):
     def test_firmware_version(self):
-        self.assertIn('EM-HA-FU-1.3.6-ota', SRC)
+        self.assertIn('EM-HA-FU-1.3.7-ota', SRC)
 
     def test_field_order_and_register_map_stable(self):
         block=SRC.split('static constexpr meters::Field dac_candidates[9]={',1)[1].split('};',1)[0]
