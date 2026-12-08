@@ -25,7 +25,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.10-ota";
+static const char* marker="EM-HA-FU-1.3.11-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -1048,6 +1048,25 @@ h2{font-size:21px;margin:0 0 14px}h3{font-size:16px;margin:6px 0}small,.hint{fon
 .sub{font-size:13px;color:var(--muted);margin:-7px 0 12px}.manage-table{min-width:730px}.manage-table input.name{width:220px}.manage-table input.slave{width:80px}.manage-table select{max-width:200px}
 .secondary{background:#1b3444;color:#dcebf6;border-color:#48697d}.danger{background:#4b2834;border-color:#975968;color:#ffdce0}.buttons{display:flex;gap:6px;flex-wrap:wrap}
 .add-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.add-controls label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}.add-controls label input{width:190px}
+.settings-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.settings-toolbar h2{margin:0}.toolbar-actions{display:flex;gap:8px;margin-left:auto}
+.manage-table{width:100%;min-width:800px}.manage-table th:last-child,.manage-table td:last-child{text-align:right}
+.manage-table .buttons{justify-content:flex-end;flex-wrap:nowrap;gap:8px}
+.manage-table td{vertical-align:middle}
+.manage-table .name{width:100%;min-width:155px}
+.manage-table .slave{width:95px}
+.manage-table select{width:100%;min-width:145px}
+.manage-table tr.is-dirty{background:rgba(142,190,255,.07)}
+.manage-table tr.is-dirty .save{border-color:var(--good)}
+.add-controls{display:grid;grid-template-columns:minmax(200px,2fr) minmax(110px,1fr) minmax(190px,1.3fr) auto;gap:12px;align-items:end}
+.add-controls label{min-width:0}.add-controls label input,.add-controls label select{width:100%}
+.add-controls .primary-action{justify-self:end;white-space:nowrap}
+.settings-actions{justify-content:flex-end;align-items:center;margin-top:12px;gap:8px}
+.settings-help{font-size:13px;color:var(--muted);margin:7px 0 12px}
+.modal .buttons{justify-content:flex-end}
+@media(max-width:780px){.add-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.add-controls .primary-action{grid-column:1/-1;justify-self:stretch}.manage-table{min-width:730px}}
+@media(max-width:460px){.add-controls{grid-template-columns:minmax(0,1fr)}.add-controls .primary-action{grid-column:auto}.settings-toolbar{align-items:flex-start}}
+
 #message{min-height:20px;color:var(--good);font-size:13px;margin:10px 0}.hidden,[hidden]{display:none!important}
 .api-link{display:inline-flex;align-items:center;gap:7px;border:1px solid #48768c;background:#1f3a4b;border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:650}
 pre{max-height:430px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border:1px solid #30485b;border-radius:12px;padding:18px;background:#0a1a28;color:#d8e9f4;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -1086,14 +1105,15 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 <main>
 <section id="panel-meters" role="tabpanel" aria-labelledby="tab-meters"><h2 data-i18n="livevalues">Aktuelle Messwerte</h2><div id="meters" class="grid"><div class="card" data-i18n="loading">Lade Messwerte …</div></div></section>
 <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-<div class="card"><h2 data-i18n="settings">Geräteverwaltung</h2><p data-i18n="manageinfo">Zähler ohne Neustart hinzufügen, ändern oder löschen. Die physische Modbus-Adresse am Zähler ändert sich dadurch nicht.</p>
+<div class="card"><div class="settings-toolbar"><h2 data-i18n="settings">Geräteverwaltung</h2><div class="toolbar-actions"><button class="secondary" id="cfg-refresh" type="button" data-i18n="configRefresh">Zählerliste neu laden</button></div></div><p data-i18n="manageinfo">Zähler ohne Neustart hinzufügen, ändern oder löschen. Die physische Modbus-Adresse am Zähler ändert sich dadurch nicht.</p>
+<p class="settings-help" data-i18n="configHelp">Name: 1–39 UTF-8-Bytes (z. B. 39 einfache Buchstaben). Slave-ID: 1–247. „Zeile speichern“ speichert nur diesen Zähler.</p>
 <div class="table-scroll"><table class="manage-table"><thead><tr><th data-i18n="slot">Slot</th><th data-i18n="name">Name</th><th data-i18n="slaveid">Slave-ID</th><th data-i18n="type">Zählertyp</th><th data-i18n="actions">Aktionen</th></tr></thead><tbody id="cfg-rows"></tbody></table></div>
 <p class="hint" id="cfg-info" data-i18n="loading">Laden …</p></div>
 <div class="card"><h2 data-i18n="addmeter">Neuen Zähler hinzufügen</h2><div class="add-controls">
 <label><span data-i18n="name">Name</span><input id="new-name" type="text" maxlength="39" placeholder="z. B. Werkstatt"></label>
 <label><span data-i18n="slaveid">Slave-ID</span><input id="new-slave" type="number" min="1" max="247" value="5"></label>
 <label><span data-i18n="type">Zählertyp</span><select id="new-type"><option value="ws">B+G WS100-1943</option><option value="dac">DAC1100 V2</option></select></label>
-<button id="add-btn" data-i18n="add">Hinzufügen</button></div><p id="message" aria-live="polite"></p>
+<button id="add-btn" type="button" class="primary-action" data-i18n="add">Hinzufügen</button></div><p id="message" aria-live="polite"></p>
 <p class="hint" data-i18n="managehint">Bis zu 32 Geräte; eindeutige Slave-ID 1–247. Speicherung über zwei Flash-Bänke. Zugriff nur im vertrauenswürdigen LAN.</p></div>
 <div class="card" id="network-card">
 <h2 data-i18n="netheading">Netzwerkeinstellungen</h2>
@@ -1106,7 +1126,7 @@ footer{margin-top:25px;border-top:1px solid var(--edge);padding-top:14px;font-si
 <label>DNS <input id="net-dns" placeholder="192.168.2.1" inputmode="decimal"></label>
 </div>
 <p class="hint"><span data-i18n="netmac">MAC-Adresse:</span> <code id="net-mac">–</code> · <span data-i18n="netcurrent">Aktuelle IP:</span> <code id="net-current">–</code> · <span id="net-led">–</span></p>
-<div class="buttons"><button id="net-save" data-i18n="netsave">Netzwerk übernehmen</button><button id="net-reset" class="secondary" data-i18n="netrefresh">Werte neu laden</button></div>
+<div class="buttons settings-actions"><button id="net-reset" type="button" class="secondary" data-i18n="netrefresh">Werte neu laden</button><button id="net-save" type="button" data-i18n="netsave">Netzwerk übernehmen</button></div>
 <p id="net-message" aria-live="polite"></p>
 <p class="warn" data-i18n="netwarning">Achtung: Eine geänderte feste IP kann die aktuelle Webseite unterbrechen. Verwende dann die neue IP-Adresse. Prüfe IP-Konflikte vorher am Router/Switch. Im Notfall ist über USB „net dhcp reset“ möglich.</p>
 </div>
@@ -1161,6 +1181,9 @@ const fwTr={
  en:{fwheading:'Update firmware',fwdescription:'Check installed version, GitHub Releases and upload a signed OTA package.',fwinstalled:'Installed firmware:',fwrelease:'Latest GitHub release:',fwreleases:'Open releases',fwstate:'OTA status:',fwcheck:'Check for updates',fwsafety:'Signed .ota files only. Keep USB recovery available: a validly signed faulty image may not automatically recover. Do not remove power during update.',fwfile:'Signed OTA package (.ota)',fwupload:'Install firmware'}
 };
 Object.assign(tr.de,fwTr.de);Object.assign(tr.en,fwTr.en);
+Object.assign(tr.de,{configRefresh:'Zählerliste neu laden',configHelp:'Name: 1–39 UTF-8-Bytes (bis zu 39 einfache Zeichen). Slave-ID: 1–247. „Zeile speichern“ übernimmt nur diesen Zähler.',saveRow:'Zeile speichern',saveHint:'Nur diesen Zähler speichern',configReloadConfirm:'Nicht gespeicherte Änderungen verwerfen und Zählerliste neu laden?',configReloaded:'Zählerliste neu geladen.',unsaved:'Ungespeicherte Änderungen',deleteQuestion:'Diesen Zähler wirklich löschen? Dieser Schritt entfernt ihn aus der Konfiguration.'});
+Object.assign(tr.en,{configRefresh:'Reload meter list',configHelp:'Name: 1–39 UTF-8 bytes (up to 39 basic characters). Slave ID: 1–247. “Save row” applies only to this meter.',saveRow:'Save row',saveHint:'Save this meter only',configReloadConfirm:'Discard unsaved edits and reload the meter list?',configReloaded:'Meter list reloaded.',unsaved:'Unsaved changes',deleteQuestion:'Really remove this meter? This removes it from the configuration.'});
+
 let lang='de',tab='meters',last=null,configRev=-1,modalResolve=null,working=false;
 const t=(key,values={})=>(tr[lang][key]||key).replace(/\{(\w+)\}/g,(_,k)=>values[k]===undefined?'':String(values[k]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1186,6 +1209,11 @@ const fields=Object.entries(d.fields).map(([k,v])=>{
 return '<article class="card"><h3>'+esc(names.get(d.slave_id)||('Slave '+d.slave_id))+'</h3><p class="sub">'+esc(t('slaveid'))+' '+d.slave_id+'</p><div class="table-scroll"><table><thead><tr><th>'+esc(t('livevalues'))+'</th><th class="num">Value</th><th>Status</th></tr></thead><tbody>'+fields+'</tbody></table></div></article>'
 }).join('');
 }
+function rowInputs(row){return [row.querySelector('input.name').value.trim(),row.querySelector('input.slave').value,row.querySelector('select.type').value]}
+function rowDirty(row){return JSON.stringify(rowInputs(row))!==row.dataset.original}
+function anyConfigDirty(){return Array.from($('cfg-rows').querySelectorAll('tr')).some(rowDirty)}
+$('cfg-rows').addEventListener('input',e=>{const row=e.target.closest('tr');if(!row)return;row.classList.toggle('is-dirty',rowDirty(row));row.querySelector('.save').disabled=!rowDirty(row)});
+$('cfg-rows').addEventListener('change',e=>{const row=e.target.closest('tr');if(!row)return;row.classList.toggle('is-dirty',rowDirty(row));row.querySelector('.save').disabled=!rowDirty(row)});
 function renderSettings(cfg){
 configRev=cfg.revision;
 $('cfg-info').textContent=t('configStatus',{rev:cfg.revision,n:cfg.active_count,max:cfg.max_devices});
@@ -1193,12 +1221,15 @@ $('cfg-rows').innerHTML=cfg.devices.map(d=>'<tr data-slot="'+d.slot+'"><td>'+d.s
 '<td><input class="name" maxlength="39" value="'+esc(d.name)+'" aria-label="'+esc(t('name'))+'"></td>'+
 '<td><input class="slave" type="number" min="1" max="247" value="'+d.slave_id+'"></td>'+
 '<td><select class="type"><option value="ws" '+(d.driver_type==='ws100_1943'?'selected':'')+'>WS100-1943</option><option value="dac" '+(d.driver_type!=='ws100_1943'?'selected':'')+'>DAC1100 V2</option></select></td>'+
-'<td><div class="buttons"><button class="save" data-slot="'+d.slot+'">'+iconButton('save',t('save'))+'</button><button class="delete danger" data-slot="'+d.slot+'">'+iconButton('delete',t('delete'))+'</button></div></td></tr>').join('');
+'<td><div class="buttons"><button type="button" class="save" disabled title="'+esc(t('saveHint'))+'" aria-label="'+esc(t('saveRow'))+' '+esc(d.name)+'" data-slot="'+d.slot+'">'+iconButton('save',t('saveRow'))+'</button><button type="button" class="delete danger" aria-label="'+esc(t('delete'))+' '+esc(d.name)+'" data-slot="'+d.slot+'">'+iconButton('delete',t('delete'))+'</button></div></td></tr>').join('');
+$('cfg-rows').querySelectorAll('tr').forEach(row=>{
+ row.dataset.original=JSON.stringify(rowInputs(row));
+});
 }
 function render(data){const [dev,m,c]=data;
 setStatus('live',t(m.polling?'online':'paused'),t('onlineSub',{s:Math.round(m.uptime_ms/1000),n:c.active_count}));
 renderMeters(dev,m);
-if(configRev!==c.revision&&!$('cfg-rows').contains(document.activeElement))renderSettings(c);
+if(configRev!==c.revision&&!anyConfigDirty()&&!$('cfg-rows').contains(document.activeElement))renderSettings(c);
 }
 let tickBusy=false;
 async function tick(){if(tickBusy)return;tickBusy=true;try{const data=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);last=data;render(data)}catch(e){setStatus('offline',t('offline'),t('offlineSub',{reason:e.message}))}finally{tickBusy=false}}
@@ -1251,7 +1282,7 @@ async function fetchDocs(){
 
 function validate(id,name){if(!name||new TextEncoder().encode(name).length>=40)throw Error(t('invalidName'));if(!Number.isInteger(Number(id))||Number(id)<1||Number(id)>247)throw Error(t('invalidId'))}
 async function postConfig(parts){const r=await fetch('/api/v1/config',{method:'POST',headers:{'Content-Type':'text/plain; charset=UTF-8','X-Local-Config':'1'},body:parts.join('\n'),cache:'no-store',signal:AbortSignal.timeout(7000)});const result=await r.json();if(!r.ok||!result.ok)throw Error(result.error||('HTTP '+r.status));return result}
-function askDelete(name,id){return new Promise(resolve=>{modalResolve=resolve;$('modal-description').textContent=t('deleteQuestion')+' '+name+' (#'+id+')';$('delete-modal').hidden=false;$('modal-cancel').focus()})}
+function askDelete(name,id){return new Promise(resolve=>{modalResolve=resolve;$('modal-description').textContent=t('deleteQuestion')+' “'+name+'” (Slave-ID '+id+')';$('delete-modal').hidden=false;$('modal-cancel').focus()})}
 function closeModal(yes){$('delete-modal').hidden=true;if(modalResolve){const resolve=modalResolve;modalResolve=null;resolve(yes)}}
 $('modal-cancel').addEventListener('click',()=>closeModal(false));$('modal-confirm').addEventListener('click',()=>closeModal(true));
 $('delete-modal').addEventListener('click',e=>{if(e.target===$('delete-modal'))closeModal(false)});
@@ -1271,6 +1302,17 @@ const btn=$('add-btn'),id=$('new-slave').value,name=$('new-name').value.trim(),t
 try{validate(id,name);working=true;btn.disabled=true;$('message').textContent=t('waiting');
 const result=await postConfig(['add',id,type,name]);$('message').textContent=t('added',{rev:result.revision});$('new-name').value='';configRev=-1;await tick();
 }catch(e){$('message').textContent=t('failed',{message:e.message})}finally{working=false;btn.disabled=false}});
+$('cfg-refresh').addEventListener('click',async()=>{
+ if(working)return;
+ if(anyConfigDirty()&&!confirm(t('configReloadConfirm')))return;
+ const btn=$('cfg-refresh');btn.disabled=true;
+ try{
+  const c=await getJSON('/api/v1/config');
+  renderSettings(c);
+  $('message').textContent=t('configReloaded');
+ }catch(e){$('message').textContent=t('failed',{message:e.message})}
+ finally{btn.disabled=false}
+});
 let netSnapshot=null;
 function syncNetMode(){
  const enabled=$('net-mode').value==='static';

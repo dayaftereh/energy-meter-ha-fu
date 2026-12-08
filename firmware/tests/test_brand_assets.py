@@ -27,7 +27,7 @@ class BrandingTests(unittest.TestCase):
             self.assertEqual(base64.b64decode(encoded),source)
         self.assertIn('rel="icon"',SRC)
         self.assertIn('class="brand-icon"',SRC)
-        self.assertIn("EM-HA-FU-1.3.10-ota",SRC)
+        self.assertIn("EM-HA-FU-1.3.11-ota",SRC)
 
     def test_ha_2026_3_native_brand_pngs(self):
         for name,expected in (("icon.png",(256,256)),("icon@2x.png",(512,512)),("logo.png",(570,128))):
