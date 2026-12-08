@@ -275,3 +275,7 @@ In Geräteverwaltung können DHCP oder statische IPv4, Gateway, Subnetzmaske und
 
 ## G8 Erster realer Lastwert und Abnahme-Checkpoint (2026-12-04)
 Am WS100-1 (Slave-ID 1) ist laut Benutzer ein kleines Netzteil angeschlossen. Die native RP2040-API meldete live bei Status `ok`: 237,94 V, 0,111 A, 9 W Wirkleistung, 26 VA Scheinleistung, Leistungsfaktor 0,34, 50 Hz. Alle vier konfigurierten Slaves antworten im selben Snapshot, API-Firmware `EM-HA-FU-1.2.3`, DHCP `192.168.5.200`, MAC `02:40:07:34:43:33`, LED `HEALTHY`, Konfigurationsrevision 23. Geräteverwaltung, Netzwerkeinstellungen DHCP/statisch, A/B-Flash, Markdown-API und USB-Fallback `net dhcp reset` sind dokumentiert. DAC1100-V2-Lasttest bleibt verschoben; ein weiterer Reset-Button ist lediglich als mögliche spätere Erweiterung notiert. Dokumentationscheckpoint unter [G8 erster Lastversuch](docs/g8-first-live-load-and-release-checkpoint.md). In diesem Durchgang keine Firmware-/Netzwerkänderung.
+
+## DIN rail mounting adapter
+
+A printable PETG adapter for the Energy Meter PCB is provided in [hardware/cad](hardware/cad/README.md#hutschienen-adapterplatte--energy-meter-ha-fu-v4). The V4 design uses two Delock 65961 DIN rail clips and four Ruthex M3 PCB mounting inserts. RJ45 faces up and Modbus terminals down. FreeCAD, STL and STEP files are included; physical fit validation is pending.

@@ -1,0 +1,11 @@
+import FreeCAD as App, FreeCADGui as Gui, Part, json
+from FreeCAD import Vector as V
+d=App.openDocument(r"C:\ASH\Workspace\Projects\energy-meter-ha-fu\hardware\cad\Energy_Meter_HA_FU_DIN_Adapter_V1.FCStd")
+for o in d.Objects:
+ if hasattr(o,"ViewObject"):o.ViewObject.Visibility=False
+d.Adapter.ViewObject.Visibility=True
+d.Adapter.ViewObject.ShapeColor=(0.80,0.82,0.86)
+Gui.activeDocument().activeView().viewAxonometric()
+Gui.activeDocument().activeView().fitAll()
+Gui.activeDocument().activeView().saveImage(r"C:\ASH\Workspace\Projects\energy-meter-ha-fu\hardware\cad\_intern\DIN_Adapter_V1_Preview.png",1200,900,"Current")
+with open(r"C:\ASH\Workspace\Projects\energy-meter-ha-fu\hardware\cad\_intern\DIN_Adapter_V1_GUI.json","w") as f:json.dump({"document":d.Name,"valid":d.Adapter.Shape.isValid(),"solids":len(d.Adapter.Shape.Solids)},f)

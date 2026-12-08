@@ -43,3 +43,18 @@ pruefen. Kein Druckauftrag gestartet.
 Die Geometrie ist mit FreeCAD 1.1 validiert: ein geschlossener Koerper,
 STL geschlossen, STEP-Volumen identisch, Parameter-Recompute getestet.
 Technische Nachweise und Erzeugungsscript unter _intern.
+
+---
+
+## Hutschienen-Adapterplatte – Energy Meter HA-FU (V4)
+
+Die 3D-gedruckte Adapterplatte befestigt die 80 x 60 mm Energy-Meter-Platine auf einer horizontalen Hutschiene mit zwei **Delock 65961** Hutschienenclips. RJ45 zeigt nach oben, die Modbus-Klemmen nach unten. Die Clips stehen unten nominell 5 mm ueber, damit die Entriegelung mit einem Schraubendreher erreichbar bleibt.
+
+- Aktuelles Modell: [FreeCAD V4](Energy_Meter_HA_FU_DIN_Adapter_V4.FCStd), [STL V4](Energy_Meter_HA_FU_DIN_Adapter_V4.stl), [STEP V4](Energy_Meter_HA_FU_DIN_Adapter_V4.step).
+- Grundplatte 80 x 60 x 4 mm, Gesamthoehe 11 mm, Eckradius 5,5 mm; vier lokale D11-Aufnahmen fuer Ruthex M3, Lochraster 69 x 49 mm, Einsatzbohrungen D4 x 5,8 mm.
+- Zwei Clips, jeweils zwei M3-Senkkopfschrauben (vier insgesamt), nominaler Clipabstand 42 mm, Schraubenabstand je Clip 12,5 mm. Die vorhandenen Clipbohrungen sollen passend aufgebohrt und mit M3-Gewinde versehen werden; Materialstaerke, Lochposition und Halt am realen Clip pruefen.
+- V4: 0,5 mm Fasen an Grundplatte und Domoberkanten, 0,3 mm Einfuehrungsfasen an Einsatzbohrungen und Schraubenunterseiten. V1–V3 sind Entwicklungsstaende, nicht die aktuelle Druckvorlage.
+- Druck: PETG, MK4-1, 0,4-mm-Duese, 0,20 mm SPEED, 3 Perimeter, 25 % Gyroid, flach ohne Supports. Druckbarkeits-Gate bestanden; erster V4-Druck am 08.12.2026 gestartet (Job 1242).
+- Status: CAD ein gueltiger Volumenkoerper, STL geschlossen. Mechanische Passform, Gewinde, Riegelzugang und elektrische Freiraeume nach Druck am realen Aufbau noch pruefen; keine finale mechanische Freigabe.
+
+Datenblatt: [Delock 65961](https://cdn-reichelt.de/documents/datenblatt/C700/DELOCK65961.pdf). Erzeugungsskripte und Geometriepruefungen unter `_intern`.

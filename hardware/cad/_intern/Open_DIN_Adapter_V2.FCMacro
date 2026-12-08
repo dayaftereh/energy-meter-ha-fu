@@ -1,0 +1,12 @@
+import FreeCAD as App, FreeCADGui as Gui
+d=App.openDocument(r"C:\ASH\Workspace\Projects\energy-meter-ha-fu\hardware\cad\Energy_Meter_HA_FU_DIN_Adapter_V2.FCStd")
+for o in d.Objects:
+ if hasattr(o,"ViewObject"):o.ViewObject.Visibility=False
+d.Adapter.ViewObject.Visibility=True
+d.Adapter.ViewObject.ShapeColor=(0.80,0.82,0.86)
+for o in (d.ClipReference1,d.ClipReference2):
+ o.ViewObject.ShapeColor=(0.22,0.25,0.28)
+ o.ViewObject.Visibility=True
+Gui.activeDocument().activeView().viewAxonometric()
+Gui.activeDocument().activeView().fitAll()
+Gui.activeDocument().activeView().saveImage(r"C:\ASH\Workspace\Projects\energy-meter-ha-fu\hardware\cad\_intern\DIN_Adapter_V2_Preview.png",1200,900,"Current")

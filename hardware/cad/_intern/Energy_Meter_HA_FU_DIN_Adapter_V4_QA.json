@@ -1,0 +1,14 @@
+{
+  "valid": true,
+  "solids": 1,
+  "bounds_mm": [
+    80.0,
+    60.0,
+    11.000000000000004
+  ],
+  "volume_mm3": 21174.934881058813,
+  "mesh_closed": true,
+  "outer_chamfer_mm": 0.5,
+  "hole_lead_in_mm": 0.3,
+  "hole_edges": 8
+}

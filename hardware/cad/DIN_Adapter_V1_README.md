@@ -1,0 +1,5 @@
+# DIN adapter V1 – prototype
+PCB 80 x 60 x 1.6 mm; H1–H4 holes 3.2 mm, pitch 69 x 49 mm from KiCad. RJ45 toward +Y; Modbus terminal toward -Y.
+Plate 80 x 60 x 4 mm; four 9 mm diameter bosses, 7 mm tall, blind insert holes nominal 4.0 x 5.8 mm. Verify against actual Ruthex M3 insert SKU and print fit before installation.
+Two Delock 65961 clips, vertically oriented, nominal center pitch 42 mm (chosen, not specified by vendor), one M3 countersunk screw each from PCB side, 3.4 mm clearance and 6.4 mm x 1.5 mm countersink. Vendor pilot holes are 1.35 mm and supplied screws 3 x 10 mm; ordinary M3 machine screw thread compatibility, screw length, clamp retention and actual center hole position must be checked on physical clip; do not force machine screws into undersized holes. No clip model or board underside component clearance validated. Datasheet https://cdn-reichelt.de/documents/datenblatt/C700/DELOCK65961.pdf
+Print prototype flat, PETG, no supports anticipated; for cabinet deployment validate temperature, electrical clearance and retention. CAD spreadsheet editable; only Adapter is print object. No print initiated.

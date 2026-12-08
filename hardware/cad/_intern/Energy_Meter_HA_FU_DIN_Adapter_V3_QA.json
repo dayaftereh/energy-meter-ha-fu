@@ -1,0 +1,22 @@
+{
+  "valid": true,
+  "solids": 1,
+  "bounds_mm": [
+    80.0,
+    60.0,
+    11.0
+  ],
+  "volume_mm3": 21258.0511115787,
+  "mesh_closed": true,
+  "clip_lower_edge_y": -35,
+  "clip_upper_edge_y": 7.9,
+  "clip_screw_y_nominal": [
+    -13.55,
+    -1.05
+  ],
+  "clip_screw_x": [
+    -21,
+    21
+  ],
+  "clip_pilot_offset_verified": false
+}

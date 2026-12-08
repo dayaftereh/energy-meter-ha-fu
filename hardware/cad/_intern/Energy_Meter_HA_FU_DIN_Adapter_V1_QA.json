@@ -1,0 +1,11 @@
+{
+  "valid": true,
+  "solids": 1,
+  "bounds_mm": [
+    80.0,
+    60.0,
+    11.0
+  ],
+  "volume_mm3": 20586.007846910736,
+  "mesh_closed": true
+}
