@@ -117,7 +117,7 @@ def stubs():
         def __init__(self):self.created=[]
         def async_get_or_create(self,**kwargs):
             self.created.append(kwargs)
-            return kwargs
+            return types.SimpleNamespace(id="gateway-registry-id", **kwargs)
     shared_registry=Registry()
     device_registry.async_get=lambda hass:shared_registry
     class CoordinatorEntity:
@@ -206,8 +206,9 @@ class Task3(unittest.TestCase):
         self.assertIn("024007344333", selected._attr_unique_id)
         self.assertEqual(selected._attr_device_info["identifiers"],
                          {("energy_meter_ha_fu","02:40:07:34:43:33_m1")})
-        self.assertEqual(selected._attr_device_info["via_device"],
-                         ("energy_meter_ha_fu","02:40:07:34:43:33"))
+        self.assertEqual(selected._attr_device_info["via_device_id"], "gateway-registry-id")
+        self.assertIn("024007344333 M01", selected._attr_device_info["name"])
+        self.assertEqual(selected._attr_suggested_object_id, "energy_meter_024007344333_m01_energy_import_kwh")
 
     def test_dynamic_add_remove_and_reconfigure(self):
         client,_=self.client_for(info=fixture("info"),devices=fixture("devices"),

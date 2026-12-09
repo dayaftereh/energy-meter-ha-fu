@@ -75,6 +75,22 @@ def _description(field: str) -> SensorEntityDescription:
     )
 
 
+def _meter_info(mac, device, gateway_device_id=None):
+    """Readable hardware model and collision-resistant device namespace."""
+    slot = device["slot"]
+    model = {"dac1100_v2_candidate": "DAC1100 V2", "ws100_1943": "WS100"}.get(
+        device["driver_type"], device["driver_type"]
+    )
+    link = {"via_device_id": gateway_device_id} if gateway_device_id else {}
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{mac.lower()}_m{slot}")},
+        name=f"Energy Meter {mac.replace(':', '').lower()} M{slot:02d} {device['name']}",
+        manufacturer="Energy Meter HA-FU",
+        model=model,
+        **link,
+    )
+
+
 class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity):
     """One cached numeric field for one stable slave slot."""
 
@@ -87,6 +103,7 @@ class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity)
         gateway_mac: str,
         device: dict[str, Any],
         field: str,
+        gateway_device_id: str | None = None,
     ) -> None:
         super().__init__(coordinator)
         slot = device["slot"]
@@ -96,12 +113,9 @@ class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity)
         self._field_name = field
         self.entity_description = _description(field)
         self._attr_unique_id = f"{DOMAIN}_{gateway_mac.replace(':', '')}_m{slot}_{field}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{gateway_mac.lower()}_m{slot}")},
-            name=device["name"],
-            manufacturer="Energy Meter HA-FU",
-            model=device["driver_type"],
-            via_device=(DOMAIN, gateway_mac.lower()),
+        self._attr_device_info = _meter_info(gateway_mac, device, gateway_device_id)
+        self._attr_suggested_object_id = (
+            f"energy_meter_{gateway_mac.replace(':', '').lower()}_m{slot:02d}_{_base_field_key(field)}"
         )
 
     @property
@@ -143,9 +157,11 @@ class MeterSensorRegistry:
         coordinator: EnergyMeterCoordinator,
         gateway_mac: str,
         async_add_entities,
+        gateway_device_id: str | None = None,
     ) -> None:
         self.coordinator = coordinator
         self.gateway_mac = gateway_mac
+        self.gateway_device_id = gateway_device_id
         self._async_add_entities = async_add_entities
         self._active: dict[str, EnergyMeterSensor] = {}
         self._lock = asyncio.Lock()
@@ -197,15 +213,11 @@ class MeterSensorRegistry:
                     # without emitting a duplicate entity with the same ID.
                     current._slave_id = device["slave_id"]
                     current._driver_type = device["driver_type"]
-                    current._attr_device_info = DeviceInfo(
-                        identifiers={(DOMAIN, f"{self.gateway_mac}_m{device['slot']}")},
-                        name=device["name"],
-                        manufacturer="Energy Meter HA-FU",
-                        model=device["driver_type"],
-                        via_device=(DOMAIN, self.gateway_mac),
+                    current._attr_device_info = _meter_info(
+                        self.gateway_mac, device, self.gateway_device_id
                     )
                     continue
-                new = EnergyMeterSensor(self.coordinator, self.gateway_mac, device, field)
+                new = EnergyMeterSensor(self.coordinator, self.gateway_mac, device, field, self.gateway_device_id)
                 self._active[key] = new
                 new_entities.append(new)
             if new_entities:
@@ -223,16 +235,16 @@ async def async_setup_entry(
 
     # Every child meter points at this explicit parent gateway device.
     registry = dr.async_get(hass)
-    registry.async_get_or_create(
+    gateway = registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, gateway_mac)},
         manufacturer="Energy Meter HA-FU",
         model="RP2040 / W5500 Modbus RTU gateway",
-        name="Energy Meter Gateway",
+        name=f"Energy Meter HA-FU {gateway_mac.replace(':', '')}",
         sw_version=coordinator.info.get("firmware"),
     )
 
-    manager = MeterSensorRegistry(coordinator, gateway_mac, async_add_entities)
+    manager = MeterSensorRegistry(coordinator, gateway_mac, async_add_entities, gateway.id)
     await manager.async_reconcile()
 
     # A coordinator listener runs on the HA event loop; do not spawn threads.
