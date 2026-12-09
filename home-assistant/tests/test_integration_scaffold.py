@@ -189,6 +189,10 @@ class MockedFlow(unittest.TestCase):
             form=asyncio.run(flow.async_step_zeroconf(discovery))
         self.assertEqual(form["type"],"form")
         self.assertEqual(form["step_id"],"zeroconf_confirm")
+        self.assertEqual(form["description_placeholders"], {"name": "Energy Meter "+NETWORK["mac"].upper()})
+        for path in (COMP/"strings.json", COMP/"translations/de.json", COMP/"translations/en.json"):
+            description=json.loads(path.read_text("utf-8"))["config"]["step"]["zeroconf_confirm"]["description"]
+            self.assertIn(form["description_placeholders"]["name"], description.format(**form["description_placeholders"]))
         self.assertEqual(flow.unique_id,NETWORK["mac"])
         result=asyncio.run(flow.async_step_zeroconf_confirm({}))
         self.assertEqual(result["type"],"create_entry")

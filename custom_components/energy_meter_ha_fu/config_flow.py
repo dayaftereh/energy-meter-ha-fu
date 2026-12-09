@@ -71,6 +71,7 @@ class EnergyMeterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="zeroconf_confirm",
             data_schema=vol.Schema({}),
+            description_placeholders={"name": f"Energy Meter {self._discovered[CONF_MAC].upper()}"},
         )
 
     async def async_step_user(
