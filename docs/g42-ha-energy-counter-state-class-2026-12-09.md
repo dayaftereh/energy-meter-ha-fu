@@ -31,6 +31,17 @@ Alle sechs melden `state_class=total_increasing`, `device_class=energy` und `uni
 
 ## Bekannte Einschränkung
 
-Diese Freigabe betrifft die **Home-Assistant-Statistikdeklaration**, nicht die metrologische vollständige Validierung des DAC1100-V2-Registerprofils. Der `verification: provisional`-Status bleibt korrekt und wird nicht auf `validated_profile` geändert. Insbesondere sollten Vorzeichen, Zählerrücksetzungen und Import-/Export-Richtung weiterhin bei realem Lastwechsel beobachtet werden. `total_increasing` kann bei fehlerhaft fallenden Zählerwerten falsche Summen bzw. vermeintliche Zählerresets in HA erzeugen. Das erste Statistikintervall wird zeitversetzt geschrieben.
+Diese Freigabe betrifft die **Home-Assistant-Statistikdeklaration**, nicht die metrologische vollständige Validierung des DAC1100-V2-Registerprofils. Der `verification: provisional`-Status bleibt korrekt und wird nicht auf `validated_profile` geändert. **Die positive Bezugsrichtung und die negative Einspeiserichtung wurden bereits am 07.12.2026 auf echter Hardware erfolgreich nachgewiesen (G25/G26).** Offen bleiben die vollständige Genauigkeitskalibrierung mit Referenzzähler, das Langzeit-/Resetverhalten und die physikalische Freigabe weiterer Felder. Das DAC-Stromfeld ist als Betrag ohne bestätigtes Vorzeichen zu interpretieren. `total_increasing` kann bei fehlerhaft fallenden Zählerwerten falsche Summen bzw. vermeintliche Zählerresets in HA erzeugen. Das erste Statistikintervall wird zeitversetzt geschrieben.
 
 Werte wie Spannung, Strom, Frequenz und Wirkleistung behalten `measurement` als `state_class`. Weitere Firmware- oder Geräteänderungen waren nicht nötig.
+
+## Bereits bestandene Richtungsabnahme (nicht erneut als offen markieren)
+
+Quelle: [G25](g25-dac1100-v2-positive-import-live-validation-2026-12-07.md), [G26](g26-dac1100-v2-bidirectional-firmware-build-2026-12-07.md), [G27](g27-dac1100-v2-i18n-current-semantics-v136.md) sowie `firmware/validation/dac1100-v2-direction-validation.json`.
+
+- **DAC-4 (Slave 4), Bezug:** +8,535 bis +8,646 W; Bezugszähler von 0,000 auf 0,001 kWh gestiegen; Einspeisung blieb 0,000 kWh.
+- **DAC-3 (Slave 3), Einspeisung:** −9,491 bis −9,614 W; Einspeisezähler von 0,000 auf 0,001 kWh gestiegen; Bezug blieb 0,000 kWh.
+- **Wirkleistung und beide Energierichtungszähler:** `direction_verified`; `overall_profile_status: direction_functionally_verified`.
+- **Strom bei Einspeisung:** +0,132 bis +0,133 A; bewusst als Strom**betrag** und nicht als vorzeichenbehafteter Strom klassifiziert.
+
+**Wichtig zur Terminologie:** Das allgemeine REST/HA-Schema enthält noch `verification: provisional` für DAC-Kandidatenfelder. Diese pauschale Kennzeichnung darf nicht als Aussage interpretiert werden, dass die oben genannten **Richtungs-Funktionstests nicht stattgefunden** hätten. Sie bedeutet allein, dass keine vollständige metrologische Profil- und Langzeitfreigabe erteilt wurde. Kein erneuter Richtungs-Funktionstest erforderlich, solange Registermapping/Elektrik unverändert bleiben.
