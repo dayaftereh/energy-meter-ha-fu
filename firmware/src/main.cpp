@@ -25,7 +25,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.11-ota";
+static const char* marker="EM-HA-FU-1.3.12-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif

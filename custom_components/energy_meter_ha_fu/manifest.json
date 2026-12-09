@@ -1,7 +1,7 @@
 {
   "domain": "energy_meter_ha_fu",
   "name": "Energy Meter HA-FU",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "documentation": "https://github.com/dayaftereh/energy-meter-ha-fu",
   "issue_tracker": "https://github.com/dayaftereh/energy-meter-ha-fu/issues",
   "codeowners": [],

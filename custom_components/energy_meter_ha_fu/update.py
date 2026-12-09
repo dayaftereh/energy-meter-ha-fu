@@ -1,7 +1,8 @@
-"""Read-only firmware update notification based on signed GitHub Releases.
+"""Explicitly user-initiated signed firmware OTA updates via Home Assistant.
 
-The install feature remains intentionally OFF until RP2040 bad-image rollback
-and power-cut acceptance tests prove a safe unattended field recovery path.
+No automatic firmware installation. Update button delegates to the RP2040's
+embedded RSA-2048/SHA256 signature check; USB recovery can still be necessary
+if a valid signed image fails to boot.
 """
 
 from __future__ import annotations
@@ -25,17 +26,17 @@ from .release import (
 )
 
 SCAN_INTERVAL = timedelta(hours=6)
-ALLOW_FIRMWARE_INSTALL = False  # Hardware recovery gate is not passed.
+ALLOW_FIRMWARE_INSTALL = True  # Explicit G41 operator approval: manual install ONLY.
 
 
 class EnergyMeterFirmwareUpdate(UpdateEntity):
-    """Report GitHub's latest stable signed firmware without auto-installation."""
+    """Offer stable signed firmware on explicit user click only."""
 
     _attr_has_entity_name = True
     _attr_name = "Firmware"
     _attr_device_class = UpdateDeviceClass.FIRMWARE
     _attr_should_poll = True
-    _attr_supported_features = UpdateEntityFeature(0)  # No INSTALL until recovery is proven.
+    _attr_supported_features = UpdateEntityFeature.INSTALL  # User manually invokes update.install.
 
     def __init__(self, entry: ConfigEntry, coordinator, session) -> None:
         self.coordinator = coordinator
@@ -82,7 +83,7 @@ class EnergyMeterFirmwareUpdate(UpdateEntity):
     async def async_install(
         self, version: str | None, backup: bool, **kwargs
     ) -> None:
-        """Explicitly refuse flashing until hardware recovery is validated."""
+        """Apply a verified signed release only after a manual HA install request."""
         if not ALLOW_FIRMWARE_INSTALL:
             raise HomeAssistantError(
                 "Signed OTA installation is disabled pending RP2040 rollback/"

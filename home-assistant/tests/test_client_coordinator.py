@@ -468,21 +468,35 @@ class Task3(unittest.TestCase):
                 await oversize.download(release)
         asyncio.run(go())
 
-    def test_update_entity_is_read_only_and_install_disabled(self):
+    def test_update_entity_manual_signed_install_only(self):
         class Entry:
             data={"mac":"02:40:07:34:43:33","host":"http://192.0.2.10"}
         coordinator=types.SimpleNamespace(info={"firmware":"EM-HA-FU-1.3.4-ota"})
         entity=self.update.EnergyMeterFirmwareUpdate(Entry(),coordinator,object())
         self.assertEqual(entity._attr_installed_version,"v1.3.4")
         self.assertEqual(entity._attr_latest_version,"v1.3.4")
-        self.assertEqual(entity._attr_supported_features,0)
+        self.assertEqual(entity._attr_supported_features,self.update.UpdateEntityFeature.INSTALL)
         async def latest():return self.release.resolve_release(self._release_fixture())
         entity.client.latest=latest
         asyncio.run(entity.async_update())
         self.assertEqual(entity._attr_latest_version,"v1.4.0")
         self.assertTrue(entity.version_is_newer("v1.10.0","v1.9.9"))
+        # Firmware transfer remains only in an explicitly invoked async_install;
+        # fake client verifies that no automatic install happened during update.
+        operations=[]
+        async def download(release):
+            operations.append(("download", release["version"]))
+            return b"signed-fixture"
+        async def upload(host, package, version):
+            operations.append(("upload", host, version))
+        entity.client.download=download
+        entity.client.upload=upload
+        self.assertEqual(operations,[])
+        asyncio.run(entity.async_install(None,False))
+        self.assertEqual(operations[0],("download","v1.4.0"))
+        self.assertEqual(operations[1],("upload","http://192.0.2.10","v1.4.0"))
         with self.assertRaises(sys.modules["homeassistant.exceptions"].HomeAssistantError):
-            asyncio.run(entity.async_install(None,False))
+            asyncio.run(entity.async_install("v1.5.0",False))
         async def not_available():return None
         entity.client.latest=not_available
         asyncio.run(entity.async_update())
