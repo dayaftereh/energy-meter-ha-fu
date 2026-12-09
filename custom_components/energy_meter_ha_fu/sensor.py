@@ -64,14 +64,10 @@ def _description(field: str) -> SensorEntityDescription:
         translation_key=_base_field_key(field),
         native_unit_of_measurement=meta["unit"],
         device_class=SensorDeviceClass(meta["device_class"]),
-        # Candidates may carry nonvalidated energy values. They are never
-        # exposed as total_increasing energy statistics until verified.
-        state_class=(
-            SensorStateClass(meta["state_class"])
-            if meta["verification"] != "provisional"
-            or meta["device_class"] != "energy"
-            else None
-        ),
+        # Preserve the schema's energy-counter semantics for enabled sensors.
+        # DAC1100 V2 register mapping remains provisional; the integration
+        # defaults new candidates to disabled until explicitly enabled.
+        state_class=SensorStateClass(meta["state_class"]),
         suggested_display_precision=meta["suggested_precision"],
         entity_registry_enabled_default=meta["verification"] != "provisional",
     )

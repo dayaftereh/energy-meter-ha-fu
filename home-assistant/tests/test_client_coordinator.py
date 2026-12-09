@@ -338,7 +338,7 @@ class Task3(unittest.TestCase):
             candidate=self.sensor.EnergyMeterSensor(
                 coord,"02:40:07:34:43:33",device,field)
             self.assertFalse(candidate.entity_description.entity_registry_enabled_default)
-            self.assertIsNone(candidate.entity_description.state_class)
+            self.assertEqual(candidate.entity_description.state_class, self.sensor.SensorStateClass.TOTAL_INCREASING)
             self.assertEqual(candidate.entity_description.device_class,"energy")
             self.assertEqual(candidate.entity_description.native_unit_of_measurement,"kWh")
         for field in ("active_power_candidate_w","current_candidate_a"):
@@ -346,7 +346,7 @@ class Task3(unittest.TestCase):
                 coord,"02:40:07:34:43:33",device,field)
             self.assertFalse(candidate.entity_description.entity_registry_enabled_default)
 
-    def test_candidate_energy_not_in_statistics_by_default(self):
+    def test_energy_state_class_and_candidates_disabled_by_default(self):
         meta=self.sensor.SENSOR_FIELDS
         self.assertEqual(len(meta),18)
         for key in meta:
@@ -356,7 +356,9 @@ class Task3(unittest.TestCase):
             if meta[key]["verification"]=="provisional":
                 self.assertFalse(description.entity_registry_enabled_default)
                 if meta[key]["device_class"]=="energy":
-                    self.assertIsNone(description.state_class)
+                    self.assertEqual(description.state_class, self.sensor.SensorStateClass.TOTAL_INCREASING)
+            if meta[key]["device_class"]=="energy":
+                self.assertEqual(str(description.state_class), str(self.sensor.SensorStateClass.TOTAL_INCREASING))
 
     def test_sensor_stale_unavailable_not_zero(self):
         client,_=self.client_for(

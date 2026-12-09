@@ -29,7 +29,7 @@ class Structure(unittest.TestCase):
         self.assertEqual(manifest["domain"],"energy_meter_ha_fu")
         self.assertTrue(manifest["config_flow"])
         self.assertEqual(manifest["iot_class"],"local_polling")
-        self.assertEqual(manifest["version"],"0.3.0")
+        self.assertEqual(manifest["version"],"0.3.1")
         self.assertEqual(manifest["requirements"],[])
     def test_hacs_root_layout(self):
         self.assertTrue((ROOT/"custom_components"/"energy_meter_ha_fu"/"__init__.py").exists())
@@ -41,9 +41,9 @@ class Structure(unittest.TestCase):
             translated=json.loads((COMP/"translations"/(language+".json")).read_text("utf-8"))
             self.assertEqual(set(translated["config"]["error"]),set(original["config"]["error"]))
             self.assertEqual(set(translated["config"]["step"]),set(original["config"]["step"]))
-    def test_manifest_semver_030(self):
+    def test_manifest_semver_031(self):
         manifest=json.loads((COMP/"manifest.json").read_text("utf-8"))
-        self.assertEqual(manifest["version"],"0.3.0")
+        self.assertEqual(manifest["version"],"0.3.1")
 
     def test_sensor_i18n_keys(self):
         names = ("voltage_v", "current_a", "active_power_w",
