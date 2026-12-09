@@ -45,7 +45,7 @@ class EnergyMeterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 devices_payload = await self.client.async_devices()
             else:
                 devices_payload = None
-            if self._poll_count == 0:
+            if refresh_devices:
                 info = await self.client.async_info()
             else:
                 info = None

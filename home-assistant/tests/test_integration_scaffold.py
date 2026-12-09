@@ -41,6 +41,19 @@ class Structure(unittest.TestCase):
             translated=json.loads((COMP/"translations"/(language+".json")).read_text("utf-8"))
             self.assertEqual(set(translated["config"]["error"]),set(original["config"]["error"]))
             self.assertEqual(set(translated["config"]["step"]),set(original["config"]["step"]))
+    def test_sensor_i18n_keys(self):
+        names = ("voltage_v", "current_a", "active_power_w",
+                 "reactive_power_var", "apparent_power_va", "power_factor",
+                 "frequency_hz", "energy_import_kwh", "energy_export_kwh",
+                 "gateway_ip", "gateway_mac")
+        for path in (COMP / "strings.json", COMP / "translations/de.json",
+                     COMP / "translations/en.json"):
+            translations = json.loads(path.read_text("utf-8"))["entity"]["sensor"]
+            self.assertEqual(set(translations), set(names))
+            self.assertTrue(all(translations[k]["name"] for k in names))
+        de = json.loads((COMP / "translations/de.json").read_text("utf-8"))
+        self.assertEqual(de["entity"]["sensor"]["voltage_v"]["name"], "Spannung")
+
     def test_address_normalization(self):
         helper=load_helpers()
         self.assertEqual(helper.normalize_address("192.168.5.200"),"http://192.168.5.200")

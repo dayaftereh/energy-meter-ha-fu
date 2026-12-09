@@ -108,10 +108,15 @@ def stubs():
     sensor_mod.SensorEntity=SensorEntity
     update_mod=types.ModuleType("homeassistant.components.update")
     update_mod.UpdateDeviceClass=types.SimpleNamespace(FIRMWARE="firmware")
+    from enum import IntFlag
+    class UpdateEntityFeature(IntFlag):
+        INSTALL=1
+    update_mod.UpdateEntityFeature=UpdateEntityFeature
     update_mod.UpdateEntity=type("UpdateEntity",(),{})
     components_mod=types.ModuleType("homeassistant.components")
     entity_mod=types.ModuleType("homeassistant.helpers.entity")
     entity_mod.DeviceInfo=lambda **kwargs:kwargs
+    entity_mod.EntityCategory=type("EntityCategory",(),{"DIAGNOSTIC":"diagnostic"})
     device_registry=types.ModuleType("homeassistant.helpers.device_registry")
     class Registry:
         def __init__(self):self.created=[]
@@ -120,6 +125,7 @@ def stubs():
             return types.SimpleNamespace(id="gateway-registry-id", **kwargs)
     shared_registry=Registry()
     device_registry.async_get=lambda hass:shared_registry
+    device_registry.CONNECTION_NETWORK_MAC="mac"
     class CoordinatorEntity:
         def __class_getitem__(cls,value):return cls
         def __init__(self,coordinator):self.coordinator=coordinator
@@ -185,18 +191,18 @@ class Task3(unittest.TestCase):
                 return asyncio.create_task(coro)
         class Entry:
             entry_id="test"
-            data={"mac":"02:40:07:34:43:33"}
+            data={"mac":"02:40:07:34:43:33","host":"http://meter.local"}
             def async_on_unload(self,unsubscribe):self.unsubscribe=unsubscribe
         entities=[]
         async def go():
             await self.sensor.async_setup_entry(Hass(),Entry(),entities.extend)
         asyncio.run(go())
-        self.assertEqual(len(entities),36)
-        self.assertEqual(len({entity._attr_unique_id for entity in entities}),36)
+        self.assertEqual(len(entities),38)
+        self.assertEqual(len({entity._attr_unique_id for entity in entities}),38)
         self.assertGreaterEqual(len(self.sensor.dr.async_get(Hass()).created),1)
         self.assertEqual(self.sensor.dr.async_get(Hass()).created[-1]["identifiers"],
                          {("energy_meter_ha_fu","02:40:07:34:43:33")})
-        selected=next(e for e in entities if e._device_id=="m1" and e._field_name=="energy_import_kwh")
+        selected=next(e for e in entities if getattr(e,"_device_id",None)=="m1" and e._field_name=="energy_import_kwh")
         self.assertEqual(selected.entity_description.native_unit_of_measurement,"kWh")
         self.assertEqual(selected.entity_description.state_class,"total_increasing")
         self.assertEqual(selected.entity_description.device_class,"energy")
@@ -220,13 +226,13 @@ class Task3(unittest.TestCase):
             def async_create_task(self,coro,*args):return asyncio.create_task(coro)
         class Entry:
             entry_id="dynamic"
-            data={"mac":"02:40:07:34:43:33"}
+            data={"mac":"02:40:07:34:43:33","host":"http://meter.local"}
             def async_on_unload(self,unsubscribe):self.unsubscribe=unsubscribe
         created=[]
         async def go():
             await coord.async_refresh()
             await self.sensor.async_setup_entry(Hass(),Entry(),created.extend)
-            self.assertEqual(len(created),36)
+            self.assertEqual(len(created),38)
             # Add fifth slot, equivalent to a newly configured Modbus meter.
             new_device=dict(coord.devices["m1"],device_id="m5",slot=5,
                             slave_id=5,name="New WS100")
@@ -236,14 +242,14 @@ class Task3(unittest.TestCase):
             for listener in coord.listeners:listener()
             await asyncio.sleep(0)
             await asyncio.sleep(0)
-            self.assertEqual(len(created),45)
-            self.assertEqual(len({e._attr_unique_id for e in created}),45)
+            self.assertEqual(len(created),47)
+            self.assertEqual(len({e._attr_unique_id for e in created}),47)
             # A removed slot yields no active values, even if an old cache remains.
             del coord.devices["m5"]
             for listener in coord.listeners:listener()
             await asyncio.sleep(0)
             await asyncio.sleep(0)
-            new_entity=next(e for e in created if e._device_id=="m5")
+            new_entity=next(e for e in created if getattr(e,"_device_id",None)=="m5")
             self.assertIsNone(new_entity.native_value)
             self.assertFalse(new_entity.available)
             # A configured slot changing slave address keeps the unique IDs.
@@ -252,7 +258,7 @@ class Task3(unittest.TestCase):
             for listener in coord.listeners:listener()
             await asyncio.sleep(0)
             await asyncio.sleep(0)
-            first=next(e for e in created if e._device_id=="m1")
+            first=next(e for e in created if getattr(e,"_device_id",None)=="m1")
             self.assertEqual(first._slave_id,12)
         asyncio.run(go())
 
@@ -505,10 +511,10 @@ class Task3(unittest.TestCase):
         async def go():
             for _ in range(5):await coordinator.async_refresh()
         asyncio.run(go())
-        # device list fetched first and fifth cycles; firmware info only once
-        self.assertEqual(len(session.paths),8)
+        # Inventory and gateway metadata refresh together every fourth cycle
+        self.assertEqual(len(session.paths),9)
         self.assertEqual(session.paths.count("http://meter.local/api/v1/devices"),2)
-        self.assertEqual(session.paths.count("http://meter.local/api/v1/info"),1)
+        self.assertEqual(session.paths.count("http://meter.local/api/v1/info"),2)
         self.assertEqual(session.paths.count("http://meter.local/api/v1/measurements"),5)
         self.assertEqual(coordinator.update_interval.total_seconds(),15)
         self.assertEqual(coordinator.reading("m1","active_power_w"),2.5)

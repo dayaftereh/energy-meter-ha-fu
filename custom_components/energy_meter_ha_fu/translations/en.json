@@ -26,5 +26,42 @@
       "already_configured": "This Energy Meter is already configured",
       "cannot_connect": "Could not verify the advertised gateway"
     }
+  },
+  "entity": {
+    "sensor": {
+      "voltage_v": {
+        "name": "Voltage"
+      },
+      "current_a": {
+        "name": "Current"
+      },
+      "active_power_w": {
+        "name": "Active power"
+      },
+      "reactive_power_var": {
+        "name": "Reactive power"
+      },
+      "apparent_power_va": {
+        "name": "Apparent power"
+      },
+      "power_factor": {
+        "name": "Power factor"
+      },
+      "frequency_hz": {
+        "name": "Frequency"
+      },
+      "energy_import_kwh": {
+        "name": "Energy import"
+      },
+      "energy_export_kwh": {
+        "name": "Energy export"
+      },
+      "gateway_ip": {
+        "name": "IP address"
+      },
+      "gateway_mac": {
+        "name": "MAC address"
+      }
+    }
   }
 }

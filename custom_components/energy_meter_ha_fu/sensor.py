@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -59,7 +60,8 @@ def _description(field: str) -> SensorEntityDescription:
     meta = SENSOR_FIELDS[field]
     return SensorEntityDescription(
         key=field,
-        name=LABELS.get(_base_field_key(field), field.replace("_", " ").capitalize()),
+        name=None,
+        translation_key=_base_field_key(field),
         native_unit_of_measurement=meta["unit"],
         device_class=SensorDeviceClass(meta["device_class"]),
         # Candidates may carry nonvalidated energy values. They are never
@@ -89,6 +91,30 @@ def _meter_info(mac, device, gateway_device_id=None):
         model=model,
         **link,
     )
+
+
+class GatewayDiagnosticSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity):
+    """Diagnostic attributes are read from the gateway's cached info/network."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, mac: str, gateway_id: str, key: str) -> None:
+        super().__init__(coordinator)
+        self._key = key
+        self._mac = mac
+        self._attr_unique_id = f"{DOMAIN}_{mac.replace(':', '')}_gateway_{key}"
+        self._attr_translation_key = f"gateway_{key}"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, mac)})
+        self._attr_icon = "mdi:ip-network" if key == "ip" else "mdi:network"
+
+    @property
+    def native_value(self) -> str | None:
+        if self._key == "mac":
+            return self._mac
+        value = self.coordinator.info.get("ip")
+        return value if isinstance(value, str) and value else None
 
 
 class EnergyMeterSensor(CoordinatorEntity[EnergyMeterCoordinator], SensorEntity):
@@ -242,7 +268,15 @@ async def async_setup_entry(
         model="RP2040 / W5500 Modbus RTU gateway",
         name=f"Energy Meter HA-FU {gateway_mac.replace(':', '')}",
         sw_version=coordinator.info.get("firmware"),
+        connections={(dr.CONNECTION_NETWORK_MAC, gateway_mac)},
+        configuration_url=entry.data["host"],
+        serial_number=gateway_mac,
     )
+
+    async_add_entities([
+        GatewayDiagnosticSensor(coordinator, gateway_mac, gateway.id, "ip"),
+        GatewayDiagnosticSensor(coordinator, gateway_mac, gateway.id, "mac"),
+    ])
 
     manager = MeterSensorRegistry(coordinator, gateway_mac, async_add_entities, gateway.id)
     await manager.async_reconcile()

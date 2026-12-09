@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from homeassistant.components.update import UpdateDeviceClass, UpdateEntity
+from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import HomeAssistantError
@@ -35,7 +35,7 @@ class EnergyMeterFirmwareUpdate(UpdateEntity):
     _attr_name = "Firmware"
     _attr_device_class = UpdateDeviceClass.FIRMWARE
     _attr_should_poll = True
-    _attr_supported_features = 0  # No INSTALL until hardware recovery is proven.
+    _attr_supported_features = UpdateEntityFeature(0)  # No INSTALL until recovery is proven.
 
     def __init__(self, entry: ConfigEntry, coordinator, session) -> None:
         self.coordinator = coordinator

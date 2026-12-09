@@ -26,5 +26,42 @@
       "already_configured": "Dieser Energy Meter wurde bereits eingerichtet",
       "cannot_connect": "Das gefundene Gateway konnte nicht verifiziert werden"
     }
+  },
+  "entity": {
+    "sensor": {
+      "voltage_v": {
+        "name": "Spannung"
+      },
+      "current_a": {
+        "name": "Strom"
+      },
+      "active_power_w": {
+        "name": "Wirkleistung"
+      },
+      "reactive_power_var": {
+        "name": "Blindleistung"
+      },
+      "apparent_power_va": {
+        "name": "Scheinleistung"
+      },
+      "power_factor": {
+        "name": "Leistungsfaktor"
+      },
+      "frequency_hz": {
+        "name": "Frequenz"
+      },
+      "energy_import_kwh": {
+        "name": "Energiebezug"
+      },
+      "energy_export_kwh": {
+        "name": "Energieeinspeisung"
+      },
+      "gateway_ip": {
+        "name": "IP-Adresse"
+      },
+      "gateway_mac": {
+        "name": "MAC-Adresse"
+      }
+    }
   }
 }
