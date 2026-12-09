@@ -31,6 +31,16 @@ class UnitsTest(unittest.TestCase):
         for name,field in SCHEMA["fields"].items():
             if field["verification"]=="provisional":
                 self.assertFalse(field["energy_dashboard_enabled"],name)
+    def test_dac_bidirectional_functional_verification_is_persisted(self):
+        for key in ("active_power_candidate_w","energy_import_candidate_kwh","energy_export_candidate_kwh"):
+            field=SCHEMA["fields"][key]
+            self.assertEqual(field["functional_verification"],"functional_verified")
+            self.assertEqual(field["functional_scope"],"bidirectional_import_export_direction")
+        record=json.loads((ROOT/"firmware"/"validation"/"dac1100-v2-direction-validation.json").read_text("utf-8"))
+        self.assertEqual(record["directional_function_qualification"],"fully_qualified")
+        self.assertEqual(record["directional_function_verification"],"functional_verified")
+        self.assertEqual(record["metrological_qualification"],"not_evaluated")
+
     def test_energy_import_and_export_separate(self):
         imp=SCHEMA["fields"]["energy_import_kwh"]
         exp=SCHEMA["fields"]["energy_export_kwh"]

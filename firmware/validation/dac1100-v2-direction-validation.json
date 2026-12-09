@@ -73,7 +73,8 @@
   },
   "home_assistant_gates": {
     "candidate_entities_enabled_by_default": false,
-    "candidate_energy_total_increasing_enabled": false
+    "candidate_energy_total_increasing_enabled": true,
+    "candidate_energy_total_increasing_proven_live": "G42 HA v0.3.1 all six energy sensor entities verified"
   },
   "firmware_release_gate": {
     "production_map_verified": false,
@@ -82,9 +83,9 @@
     "directional_function_verified": true
   },
   "field_verification": {
-    "active_power_candidate_w": "direction_verified",
-    "energy_import_candidate_kwh": "direction_verified",
-    "energy_export_candidate_kwh": "direction_verified",
+    "active_power_candidate_w": "functional_verified",
+    "energy_import_candidate_kwh": "functional_verified",
+    "energy_export_candidate_kwh": "functional_verified",
     "current_candidate_a": "provisional_signed_direction",
     "voltage_candidate_v": "provisional_accuracy",
     "reactive_power_candidate_var": "provisional_accuracy",
@@ -92,5 +93,9 @@
     "power_factor_candidate": "provisional_accuracy",
     "frequency_candidate_hz": "provisional_accuracy"
   },
-  "source_firmware_target": "EM-HA-FU-1.3.5-ota"
+  "source_firmware_target": "EM-HA-FU-1.3.5-ota",
+  "directional_function_qualification": "fully_qualified",
+  "directional_function_verification": "functional_verified",
+  "qualification_scope": "positive import and negative export, plus active-power sign; live DAC-4 and DAC-3",
+  "metrological_qualification": "not_evaluated"
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "GET /api/v1/measurements",
-  "notes": "Candidate DAC1100 V2 fields are provisional and MUST NOT be offered as Energy Dashboard consumption/return sensors until register and direction validation. All values use SI units indicated here. For status stale or unknown use native_value=null (not zero).",
+  "notes": "DAC1100 V2 import/export directions and signed active power were functionally verified on 2026-12-07 using DAC-3/DAC-4 (G25/G26). The generic provisional tag concerns other metrological/long-term profile checks, NOT the completed direction test. See field-level functional_verification for the three direction-tested fields. ",
   "fields": {
     "voltage_v": {
       "unit": "V",
@@ -97,7 +97,10 @@
       "state_class": "measurement",
       "suggested_precision": 1,
       "verification": "provisional",
-      "energy_dashboard_enabled": false
+      "energy_dashboard_enabled": false,
+      "functional_verification": "functional_verified",
+      "functional_scope": "bidirectional_import_export_direction",
+      "functional_evidence": "firmware/validation/dac1100-v2-direction-validation.json"
     },
     "reactive_power_candidate_var": {
       "unit": "var",
@@ -137,7 +140,10 @@
       "state_class": "total_increasing",
       "suggested_precision": 3,
       "verification": "provisional",
-      "energy_dashboard_enabled": false
+      "energy_dashboard_enabled": false,
+      "functional_verification": "functional_verified",
+      "functional_scope": "bidirectional_import_export_direction",
+      "functional_evidence": "firmware/validation/dac1100-v2-direction-validation.json"
     },
     "energy_export_candidate_kwh": {
       "unit": "kWh",
@@ -145,7 +151,10 @@
       "state_class": "total_increasing",
       "suggested_precision": 3,
       "verification": "provisional",
-      "energy_dashboard_enabled": false
+      "energy_dashboard_enabled": false,
+      "functional_verification": "functional_verified",
+      "functional_scope": "bidirectional_import_export_direction",
+      "functional_evidence": "firmware/validation/dac1100-v2-direction-validation.json"
     }
   }
 }
