@@ -92,7 +92,7 @@ def install_stub_modules():
     fake_config_entries.ConfigFlow=ConfigFlow
     fake_config_entries.ConfigFlowResult=dict
     fake_config_entries.ConfigEntry=object
-    zeroconf=types.ModuleType("homeassistant.components.zeroconf")
+    zeroconf=types.ModuleType("homeassistant.helpers.service_info.zeroconf")
     class ZeroconfServiceInfo:
         def __init__(self,host,port=80):
             self.host=host
@@ -123,7 +123,9 @@ def install_stub_modules():
     return {
         "homeassistant":ha,"homeassistant.config_entries":fake_config_entries,
         "homeassistant.components":components,
-        "homeassistant.components.zeroconf":zeroconf,
+        "homeassistant.components.zeroconf":types.ModuleType("homeassistant.components.zeroconf"),
+        "homeassistant.helpers.service_info":types.ModuleType("homeassistant.helpers.service_info"),
+        "homeassistant.helpers.service_info.zeroconf":zeroconf,
         "homeassistant.core":fake_core,"homeassistant.exceptions":exceptions,
         "homeassistant.helpers":fake_helpers,
         "homeassistant.helpers.update_coordinator":updates,
