@@ -65,11 +65,12 @@ def _description(field: str) -> SensorEntityDescription:
         native_unit_of_measurement=meta["unit"],
         device_class=SensorDeviceClass(meta["device_class"]),
         # Preserve the schema's energy-counter semantics for enabled sensors.
-        # DAC1100 V2 register mapping remains provisional; the integration
-        # defaults new candidates to disabled until explicitly enabled.
+        # DAC1100 V2 measurements are visible by default. Import/export
+        # directions were functionally verified in G26/G43; other candidate
+        # properties retain their provisional verification metadata.
         state_class=SensorStateClass(meta["state_class"]),
         suggested_display_precision=meta["suggested_precision"],
-        entity_registry_enabled_default=meta["verification"] != "provisional",
+        entity_registry_enabled_default=True,
     )
 
 
