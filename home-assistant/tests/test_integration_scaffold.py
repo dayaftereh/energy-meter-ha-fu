@@ -29,7 +29,7 @@ class Structure(unittest.TestCase):
         self.assertEqual(manifest["domain"],"energy_meter_ha_fu")
         self.assertTrue(manifest["config_flow"])
         self.assertEqual(manifest["iot_class"],"local_polling")
-        self.assertEqual(manifest["version"],"0.3.2")
+        self.assertEqual(manifest["version"],"0.3.3")
         self.assertEqual(manifest["requirements"],[])
     def test_hacs_root_layout(self):
         self.assertTrue((ROOT/"custom_components"/"energy_meter_ha_fu"/"__init__.py").exists())
@@ -41,9 +41,9 @@ class Structure(unittest.TestCase):
             translated=json.loads((COMP/"translations"/(language+".json")).read_text("utf-8"))
             self.assertEqual(set(translated["config"]["error"]),set(original["config"]["error"]))
             self.assertEqual(set(translated["config"]["step"]),set(original["config"]["step"]))
-    def test_manifest_semver_032(self):
+    def test_manifest_semver_033(self):
         manifest=json.loads((COMP/"manifest.json").read_text("utf-8"))
-        self.assertEqual(manifest["version"],"0.3.2")
+        self.assertEqual(manifest["version"],"0.3.3")
 
     def test_sensor_i18n_keys(self):
         names = ("voltage_v", "current_a", "active_power_w",
@@ -234,9 +234,9 @@ class MockedFlow(unittest.TestCase):
     def test_lifecycle(self):
         class ConfigEntries:
             async def async_forward_entry_setups(self, entry, platforms):
-                assert platforms == ["sensor", "update"]
+                assert platforms == ["sensor", "binary_sensor", "update"]
             async def async_unload_platforms(self, entry, platforms):
-                assert platforms == ["sensor", "update"]
+                assert platforms == ["sensor", "binary_sensor", "update"]
                 return True
         class Hass:
             def __init__(self):

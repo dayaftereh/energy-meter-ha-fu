@@ -106,6 +106,10 @@ def stubs():
     sensor_mod.SensorStateClass=SensorStateClass
     sensor_mod.SensorEntityDescription=SensorEntityDescription
     sensor_mod.SensorEntity=SensorEntity
+    binary_mod=types.ModuleType("homeassistant.components.binary_sensor")
+    binary_mod.BinarySensorDeviceClass=types.SimpleNamespace(CONNECTIVITY="connectivity")
+    binary_mod.BinarySensorEntity=type("BinarySensorEntity",(),{})
+
     update_mod=types.ModuleType("homeassistant.components.update")
     update_mod.UpdateDeviceClass=types.SimpleNamespace(FIRMWARE="firmware")
     from enum import IntFlag
@@ -135,6 +139,7 @@ def stubs():
     return {
         "homeassistant.components":components_mod,
         "homeassistant.components.sensor":sensor_mod,
+        "homeassistant.components.binary_sensor":binary_mod,
         "homeassistant.components.update":update_mod,
         "homeassistant.helpers.entity":entity_mod,
         "homeassistant.helpers.device_registry":device_registry,
@@ -155,6 +160,7 @@ class Task3(unittest.TestCase):
         cls.coordinator=importlib.import_module("custom_components.energy_meter_ha_fu.coordinator")
         cls.integrate=importlib.import_module("custom_components.energy_meter_ha_fu")
         cls.sensor=importlib.import_module("custom_components.energy_meter_ha_fu.sensor")
+        cls.binary_sensor=importlib.import_module("custom_components.energy_meter_ha_fu.binary_sensor")
         cls.release=importlib.import_module("custom_components.energy_meter_ha_fu.release")
         cls.update=importlib.import_module("custom_components.energy_meter_ha_fu.update")
     @classmethod
@@ -163,6 +169,7 @@ class Task3(unittest.TestCase):
             "custom_components.energy_meter_ha_fu.update",
             "custom_components.energy_meter_ha_fu.release",
             "custom_components.energy_meter_ha_fu.sensor",
+            "custom_components.energy_meter_ha_fu.binary_sensor",
             "custom_components.energy_meter_ha_fu.client",
             "custom_components.energy_meter_ha_fu.coordinator",
             "custom_components.energy_meter_ha_fu",
@@ -178,6 +185,23 @@ class Task3(unittest.TestCase):
         self.assertEqual(json.loads(packaged.read_text("utf-8")),
                          json.loads(canonical.read_text("utf-8")))
         self.assertEqual(len(self.sensor.SENSOR_FIELDS),18)
+
+    def test_gateway_connectivity_stays_available_when_gateway_fails(self):
+        class Coordinator:
+            last_update_success=True
+        coord=Coordinator()
+        entity=self.binary_sensor.EnergyMeterGatewayConnectivity(
+            coord,"02:40:07:34:43:33")
+        self.assertTrue(entity.available)
+        self.assertTrue(entity.is_on)
+        self.assertEqual(entity._attr_device_class,"connectivity")
+        self.assertEqual(entity._attr_entity_category,"diagnostic")
+        self.assertEqual(entity._attr_unique_id,"energy_meter_ha_fu_024007344333_gateway_connection")
+        coord.last_update_success=False
+        self.assertTrue(entity.available)
+        self.assertFalse(entity.is_on)
+        coord.last_update_success=True
+        self.assertTrue(entity.is_on)
 
     def test_initial_sensor_generation_and_units(self):
         client,_=self.client_for(
@@ -630,9 +654,9 @@ class Task3(unittest.TestCase):
     def test_lifecycle_and_retryable_startup(self):
         class ConfigEntries:
             async def async_forward_entry_setups(self, entry, platforms):
-                assert platforms == ["sensor", "update"]
+                assert platforms == ["sensor", "binary_sensor", "update"]
             async def async_unload_platforms(self, entry, platforms):
-                assert platforms == ["sensor", "update"]
+                assert platforms == ["sensor", "binary_sensor", "update"]
                 return True
         class Hass:
             def __init__(self):
