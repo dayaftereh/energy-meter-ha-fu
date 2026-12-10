@@ -25,7 +25,7 @@ static constexpr uint32_t RTU_BAUD=9600;
 static constexpr uint16_t TCP_PORT=80;
 
 #if defined(ENERGY_METER_OTA_LAB)
-static const char* marker="EM-HA-FU-1.3.12-ota";
+static const char* marker="EM-HA-FU-1.3.13-ota";
 #else
 static const char* marker="EM-HA-FU-1.2.3";
 #endif
@@ -1194,7 +1194,7 @@ document.querySelectorAll('.tab').forEach(x=>x.addEventListener('click',()=>swit
 $('language').addEventListener('change',e=>{lang=e.target.value;try{localStorage.setItem('em-lang',lang)}catch(_){}translate()});
 try{const saved=localStorage.getItem('em-lang');if(saved==='en')lang='en'}catch(_){}
 $('language').value=lang;
-const getJSON=async path=>{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(5500)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const getJSON=async path=>{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 function renderMeters(dev,dat){
 const names=new Map(dev.devices.map(d=>[d.slave_id,d.name]));
 $('meters').innerHTML=dat.devices.map(d=>{
@@ -1231,8 +1231,36 @@ setStatus('live',t(m.polling?'online':'paused'),t('onlineSub',{s:Math.round(m.up
 renderMeters(dev,m);
 if(configRev!==c.revision&&!anyConfigDirty()&&!$('cfg-rows').contains(document.activeElement))renderSettings(c);
 }
-let tickBusy=false;
-async function tick(){if(tickBusy)return;tickBusy=true;try{const data=await Promise.all([getJSON('/api/v1/devices'),getJSON('/api/v1/measurements'),getJSON('/api/v1/config')]);last=data;render(data)}catch(e){setStatus('offline',t('offline'),t('offlineSub',{reason:e.message}))}finally{tickBusy=false}}
+let tickBusy=false,lastInventoryAt=0,measurementFailures=0;
+async function tick(){
+ if(tickBusy)return;
+ tickBusy=true;
+ try{
+  // Measurements are the connection heartbeat. Config/device requests are
+  // optional maintenance reads; a failure there must not mark live data offline.
+  const measurement=await getJSON('/api/v1/measurements');
+  measurementFailures=0;
+  let devices=last?last[0]:null,config=last?last[2]:null;
+  const now=Date.now();
+  if(!devices||!config||configRev<0||now-lastInventoryAt>=60000){
+   lastInventoryAt=now;
+   const results=await Promise.allSettled([
+    getJSON('/api/v1/devices'),getJSON('/api/v1/config')
+   ]);
+   if(results[0].status==='fulfilled')devices=results[0].value;
+   if(results[1].status==='fulfilled')config=results[1].value;
+  }
+  last=[devices,measurement,config];
+  if(devices&&config)render(last);
+  else setStatus('stale',t('waiting'),t('offlineSub',{reason:'meter inventory loading'}));
+ }catch(e){
+  measurementFailures++;
+  // One slow mobile/Wi-Fi request must not claim the gateway is disconnected.
+  if(measurementFailures>=3||!last||!last[1])
+   setStatus('offline',t('offline'),t('offlineSub',{reason:e.message}));
+  else setStatus('stale',t('waiting'),t('offlineSub',{reason:e.message}));
+ }finally{tickBusy=false}
+}
 
 function mdInline(input){
  let x=esc(input);
@@ -1461,6 +1489,8 @@ $('fw-upload').addEventListener('click',async()=>{
 });
 
 translate();tick();setInterval(tick,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastInventoryAt=0;tick()}});
+window.addEventListener('pageshow',()=>{lastInventoryAt=0;tick()});
 </script>
 </body></html>)html";
 #if defined(ENERGY_METER_OTA_LAB)
